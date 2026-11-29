@@ -322,17 +322,21 @@ export function parseServerInfo(serverInfo) {
 	if (!serverInfo || typeof serverInfo !== 'string') {
 		return { host: null, port: null };
 	}
+	// Hysteria2 allows a port-hopping range in the authority ("host:30000-30099")
+	// and links often carry a trailing slash before the query.
+	const cleaned = serverInfo.replace(/\/+$/, '');
 	let host, port;
-	if (serverInfo.startsWith('[')) {
-		const closeBracketIndex = serverInfo.indexOf(']');
-		host = serverInfo.slice(1, closeBracketIndex);
-		port = serverInfo.slice(closeBracketIndex + 2); // +2 to skip ']:'
+	if (cleaned.startsWith('[')) {
+		const closeBracketIndex = cleaned.indexOf(']');
+		host = cleaned.slice(1, closeBracketIndex);
+		port = cleaned.slice(closeBracketIndex + 2); // +2 to skip ']:'
 	} else {
-		const lastColonIndex = serverInfo.lastIndexOf(':');
-		host = serverInfo.slice(0, lastColonIndex);
-		port = serverInfo.slice(lastColonIndex + 1);
+		const lastColonIndex = cleaned.lastIndexOf(':');
+		host = cleaned.slice(0, lastColonIndex);
+		port = cleaned.slice(lastColonIndex + 1);
 	}
-	return { host, port: parseInt(port) };
+	const portRange = /^\d+-\d+$/.test(port) ? port : undefined;
+	return { host, port: parseInt(port), ...(portRange ? { ports: portRange } : {}) };
 }
 
 // REALITY keys are 32-byte X25519 public keys in unpadded base64url (43 chars).

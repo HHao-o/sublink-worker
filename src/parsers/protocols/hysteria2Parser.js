@@ -4,6 +4,7 @@ export function parseHysteria2(url) {
     const { addressPart, params, name } = parseUrlParams(url);
     let host;
     let port;
+    let portRange;
     let password = null;
 
     if (addressPart.includes('@')) {
@@ -11,11 +12,13 @@ export function parseHysteria2(url) {
         const parsed = parseServerInfo(serverInfo);
         host = parsed.host;
         port = parsed.port;
+        portRange = parsed.ports;
         password = decodeURIComponent(uuid);
     } else {
         const parsed = parseServerInfo(addressPart);
         host = parsed.host;
         port = parsed.port;
+        portRange = parsed.ports;
         password = params.auth;
     }
 
@@ -42,7 +45,7 @@ export function parseHysteria2(url) {
         recv_window_conn: params.recv_window_conn,
         up: params.up ?? (params.upmbps ? parseMaybeNumber(params.upmbps) : undefined),
         down: params.down ?? (params.downmbps ? parseMaybeNumber(params.downmbps) : undefined),
-        ports: params.mport || params.ports,
+        ports: params.mport || params.ports || portRange,
         hop_interval: hopInterval,
         alpn: parseArray(params.alpn),
         fast_open: parseBool(params['fast-open'])
