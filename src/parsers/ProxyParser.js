@@ -7,6 +7,9 @@ import { parseTuic } from './protocols/tuicParser.js';
 import { parseAnytls } from './protocols/anytlsParser.js';
 import { isBareSocks, parseSocks } from './protocols/socksParser.js';
 import { fetchSubscription } from './subscription/httpSubscriptionFetcher.js';
+import { sanitizeProxyNode } from '../utils.js';
+
+const SUBSCRIPTION_RESULT_TYPES = new Set(['yamlConfig', 'singboxConfig', 'surgeConfig']);
 
 const protocolParsers = {
     ss: parseShadowsocks,
@@ -38,7 +41,16 @@ export class ProxyParser {
             return undefined;
         }
         try {
-            return await parser(trimmed, userAgent);
+            const parsed = await parser(trimmed, userAgent);
+            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && !SUBSCRIPTION_RESULT_TYPES.has(parsed.type)) {
+                const sanitized = sanitizeProxyNode(parsed);
+                if (!sanitized) {
+                    console.warn(`Skipping ${type} link with an invalid server or port`);
+                    return undefined;
+                }
+                return sanitized;
+            }
+            return parsed;
         } catch (error) {
             // One malformed link must not fail the whole request or, inside a
             // subscription, drop every link after it. The link is not logged

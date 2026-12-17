@@ -54,7 +54,11 @@ export class ConfigStorageService {
         const configString = this.serializeConfig(type, content);
 
         // Validate string is JSON before storing
-        JSON.parse(configString);
+        try {
+            JSON.parse(configString);
+        } catch {
+            throw new InvalidPayloadError('Config content is not valid JSON');
+        }
 
         const ttlSeconds = this.options.configTtlSeconds;
         const putOptions = ttlSeconds ? { expirationTtl: ttlSeconds } : undefined;
@@ -65,7 +69,12 @@ export class ConfigStorageService {
     serializeConfig(type, content) {
         if (type === 'clash') {
             if (typeof content === 'string' && (content.trim().startsWith('-') || content.includes(':'))) {
-                const yamlConfig = yaml.load(content);
+                let yamlConfig;
+                try {
+                    yamlConfig = yaml.load(content);
+                } catch {
+                    throw new InvalidPayloadError('Invalid YAML config');
+                }
                 return JSON.stringify(yamlConfig);
             }
             return typeof content === 'object' ? JSON.stringify(content) : content;

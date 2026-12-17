@@ -21,8 +21,15 @@ export function checkStartsWith(str, prefix) {
 
 // Base64 编码函数
 export function encodeBase64(input) {
-	const encoder = new TextEncoder();
-	const utf8Array = encoder.encode(input);
+	const utf8Array = new TextEncoder().encode(input);
+	if (typeof btoa === 'function') {
+		const chunkSize = 0x2000;
+		let binaryString = '';
+		for (let i = 0; i < utf8Array.length; i += chunkSize) {
+			binaryString += String.fromCharCode.apply(null, utf8Array.subarray(i, i + chunkSize));
+		}
+		return btoa(binaryString);
+	}
 	let binaryString = '';
 	for (const byte of utf8Array) {
 		binaryString += String.fromCharCode(byte);
@@ -32,6 +39,24 @@ export function encodeBase64(input) {
 
 // Base64 解码函数
 export function decodeBase64(input) {
+	if (
+		typeof input === 'string' &&
+		input.length > 0 &&
+		input.length % 4 !== 1 &&
+		typeof atob === 'function' &&
+		/^[A-Za-z0-9+/]*={0,2}$/.test(input)
+	) {
+		try {
+			const decoded = atob(input);
+			const bytes = new Uint8Array(decoded.length);
+			for (let i = 0; i < decoded.length; i++) {
+				bytes[i] = decoded.charCodeAt(i);
+			}
+			return new TextDecoder().decode(bytes);
+		} catch {
+			// Fall through to the lenient decoder below for malformed input.
+		}
+	}
 	const binaryString = base64ToBinary(input);
 	const bytes = new Uint8Array(binaryString.length);
 	for (let i = 0; i < binaryString.length; i++) {
@@ -341,19 +366,72 @@ export function parseServerInfo(serverInfo) {
 	}
 	// Hysteria2 allows a port-hopping range in the authority ("host:30000-30099")
 	// and links often carry a trailing slash before the query.
-	const cleaned = serverInfo.replace(/\/+$/, '');
+	const cleaned = serverInfo.trim().replace(/\/+$/, '');
+	if (!cleaned) {
+		return { host: null, port: null };
+	}
 	let host, port;
 	if (cleaned.startsWith('[')) {
 		const closeBracketIndex = cleaned.indexOf(']');
+		if (closeBracketIndex === -1) {
+			return { host: null, port: null };
+		}
 		host = cleaned.slice(1, closeBracketIndex);
-		port = cleaned.slice(closeBracketIndex + 2); // +2 to skip ']:'
+		const remainder = cleaned.slice(closeBracketIndex + 1);
+		if (!remainder.startsWith(':')) {
+			return { host: host || null, port: null };
+		}
+		port = remainder.slice(1);
 	} else {
 		const lastColonIndex = cleaned.lastIndexOf(':');
+		if (lastColonIndex === -1) {
+			return { host: cleaned, port: null };
+		}
 		host = cleaned.slice(0, lastColonIndex);
 		port = cleaned.slice(lastColonIndex + 1);
 	}
+	if (!host) {
+		return { host: null, port: null };
+	}
 	const portRange = /^\d+-\d+$/.test(port) ? port : undefined;
-	return { host, port: parseInt(port), ...(portRange ? { ports: portRange } : {}) };
+	const portValue = portRange
+		? parseInt(port.slice(0, port.indexOf('-')), 10)
+		: (/^\d+$/.test(port) ? parseInt(port, 10) : NaN);
+	if (!Number.isInteger(portValue) || portValue < 1 || portValue > 65535) {
+		return { host, port: null, ...(portRange ? { ports: portRange } : {}) };
+	}
+	return { host, port: portValue, ...(portRange ? { ports: portRange } : {}) };
+}
+
+// Drop nodes that a client would reject, and strip control chars from names
+// so a single bad entry (or newline in a tag) cannot break the whole profile.
+export function sanitizeProxyNode(proxy) {
+	if (!proxy || typeof proxy !== 'object' || Array.isArray(proxy)) {
+		return null;
+	}
+	if (typeof proxy.type !== 'string' || proxy.type.trim() === '') {
+		return null;
+	}
+	const server = typeof proxy.server === 'string' ? proxy.server.trim() : '';
+	if (!server || /[\s\x00-\x1F\x7F/?#@\\]/.test(server)) {
+		return null;
+	}
+	const rawPort = proxy.server_port;
+	const port = typeof rawPort === 'number'
+		? rawPort
+		: (typeof rawPort === 'string' && /^\d+$/.test(rawPort.trim()) ? Number(rawPort.trim()) : NaN);
+	if (!Number.isInteger(port) || port < 1 || port > 65535) {
+		return null;
+	}
+	const rawTag = typeof proxy.tag === 'string' ? proxy.tag : '';
+	const tag = rawTag.replace(/[\x00-\x1F\x7F]/g, '').trim();
+	if (!tag) {
+		return null;
+	}
+	if (server === proxy.server && port === proxy.server_port && tag === proxy.tag) {
+		return proxy;
+	}
+	return { ...proxy, server, server_port: port, tag };
 }
 
 // REALITY keys are 32-byte X25519 public keys in unpadded base64url (43 chars).
@@ -373,15 +451,30 @@ export function isValidRealityPublicKey(publicKey) {
 }
 
 export function parseUrlParams(url) {
-	const [, rest] = url.split('://');
-	const [addressPart, ...remainingParts] = rest.split('?');
-	const paramsPart = remainingParts.join('?');
+	if (typeof url !== 'string') {
+		return { addressPart: '', params: {}, name: '' };
+	}
+	const schemeIndex = url.indexOf('://');
+	const rest = schemeIndex === -1 ? url : url.slice(schemeIndex + 3);
+	const queryIndex = rest.indexOf('?');
+	const addressSegment = queryIndex === -1 ? rest : rest.slice(0, queryIndex);
+	const querySegment = queryIndex === -1 ? '' : rest.slice(queryIndex + 1);
 
-	const [paramsOnly, ...fragmentParts] = paramsPart.split('#');
-	const searchParams = new URLSearchParams(paramsOnly);
+	const addressHashIndex = addressSegment.indexOf('#');
+	const addressPart = addressHashIndex === -1 ? addressSegment : addressSegment.slice(0, addressHashIndex);
+	let paramsPart = querySegment;
+	let name = addressHashIndex === -1 ? '' : addressSegment.slice(addressHashIndex + 1);
+	if (queryIndex !== -1) {
+		const queryHashIndex = querySegment.indexOf('#');
+		if (queryHashIndex !== -1) {
+			paramsPart = querySegment.slice(0, queryHashIndex);
+			name = querySegment.slice(queryHashIndex + 1);
+		}
+	}
+
+	const searchParams = new URLSearchParams(paramsPart);
 	const params = Object.fromEntries(searchParams.entries());
 
-	let name = fragmentParts.length > 0 ? fragmentParts.join('#') : '';
 	try {
 		name = decodeURIComponent(name);
 	} catch (error) { };
@@ -507,44 +600,52 @@ export const COUNTRY_DATA = {
 	'AE': { name: 'United Arab Emirates', emoji: '🇦🇪', aliases: ['阿联酋', 'United Arab Emirates'] },
 };
 
-export function parseCountryFromNodeName(nodeName) {
-	// Build patterns sorted by length descending so longer aliases match first
-	// (e.g. "Indonesia" before "India", "United States" before "US").
-	// Short aliases (<=3 chars, all ASCII, e.g. US, UK, HK) get \b word boundaries
-	// to prevent false positives like "plus" matching "US".
-	const allEntries = Object.values(COUNTRY_DATA).flatMap(c =>
-		c.aliases.map(alias => ({ alias, escaped: alias.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&') }))
-	);
-	allEntries.sort((a, b) => b.alias.length - a.alias.length);
-
-	const patterns = allEntries.map(({ alias, escaped }) => {
-		if (alias.length <= 3 && /^[A-Za-z]+$/.test(alias)) {
-			return `\\b${escaped}\\b`;
-		}
-		return escaped;
-	});
-
-	const regex = new RegExp(patterns.join('|'), 'i');
-	const match = nodeName.match(regex);
-
-	if (match) {
-		const matchedAlias = match[0];
-		for (const code in COUNTRY_DATA) {
-			if (COUNTRY_DATA[code].aliases.some(alias => alias.toLowerCase() === matchedAlias.toLowerCase())) {
-				return { code, ...COUNTRY_DATA[code] };
-			}
-		}
+// Build patterns sorted by length descending so longer aliases match first
+// (e.g. "Indonesia" before "India", "United States" before "US"). Short
+// aliases (<=3 chars, all ASCII, e.g. US, UK, HK) get \b word boundaries to
+// prevent false positives like "plus" matching "US". Compiled once per module
+// load because node lists can be large and this runs for every node.
+const COUNTRY_ALIAS_ENTRIES = Object.entries(COUNTRY_DATA).flatMap(([code, country]) =>
+	country.aliases.map(alias => ({
+		code,
+		alias,
+		escaped: alias.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&')
+	}))
+).sort((a, b) => b.alias.length - a.alias.length);
+const COUNTRY_PATTERN = COUNTRY_ALIAS_ENTRIES.map(({ alias, escaped }) => {
+	if (alias.length <= 3 && /^[A-Za-z]+$/.test(alias)) {
+		return `\\b${escaped}\\b`;
 	}
+	return escaped;
+}).join('|');
+const COUNTRY_REGEX = new RegExp(COUNTRY_PATTERN, 'i');
+const COUNTRY_BY_ALIAS = new Map(COUNTRY_ALIAS_ENTRIES.map(({ alias, code }) => [alias.toLowerCase(), code]));
 
-	return null;
+export function parseCountryFromNodeName(nodeName) {
+	if (typeof nodeName !== 'string' || nodeName === '') {
+		return null;
+	}
+	const match = nodeName.match(COUNTRY_REGEX);
+	if (!match) {
+		return null;
+	}
+	const code = COUNTRY_BY_ALIAS.get(match[0].toLowerCase());
+	return code ? { code, ...COUNTRY_DATA[code] } : null;
 }
 
 // Build a mihomo proxy-group `filter` regex matching node names of one country.
 // Mirrors the classification patterns in parseCountryFromNodeName (same escaping
 // and \b rules) so runtime filtering agrees with build-time grouping; the flag
 // emoji is added because mihomo filters raw names, which often carry it.
+const COUNTRY_FILTER_CACHE = new Map();
+
 export function buildCountryNameFilter({ emoji, aliases } = {}) {
-	const patterns = (aliases || []).map(alias => {
+	const aliasList = Array.isArray(aliases) ? aliases : [];
+	const cacheKey = `${emoji || ''}\u0000${aliasList.join('\u0000')}`;
+	if (COUNTRY_FILTER_CACHE.has(cacheKey)) {
+		return COUNTRY_FILTER_CACHE.get(cacheKey);
+	}
+	const patterns = aliasList.map(alias => {
 		const escaped = alias.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
 		if (alias.length <= 3 && /^[A-Za-z]+$/.test(alias)) {
 			return `\\b${escaped}\\b`;
@@ -554,8 +655,7 @@ export function buildCountryNameFilter({ emoji, aliases } = {}) {
 	if (emoji) {
 		patterns.push(emoji);
 	}
-	if (patterns.length === 0) {
-		return null;
-	}
-	return `(?i)${patterns.join('|')}`;
+	const filter = patterns.length === 0 ? null : `(?i)${patterns.join('|')}`;
+	COUNTRY_FILTER_CACHE.set(cacheKey, filter);
+	return filter;
 }

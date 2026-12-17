@@ -1,5 +1,7 @@
 import { ProxyParser } from '../parsers/index.js';
-import { createStableProviderName, deepCopy, tryDecodeSubscriptionLines, decodeBase64, splitConcatenatedLinks, isUnsafeKey } from '../utils.js';
+import { parseSubscriptionContent } from '../parsers/subscription/subscriptionContentParser.js';
+import { fetchSubscriptionWithFormat } from '../parsers/subscription/httpSubscriptionFetcher.js';
+import { createStableProviderName, deepCopy, tryDecodeSubscriptionLines, decodeBase64, splitConcatenatedLinks, isUnsafeKey, sanitizeProxyNode } from '../utils.js';
 import { createTranslator } from '../i18n/index.js';
 import { generateRules, getOutbounds, PREDEFINED_RULE_SETS } from '../config/index.js';
 
@@ -109,9 +111,7 @@ export class BaseConfigBuilder {
     async parseInputItems(input, { allowProvider = true, applyOverrides = true } = {}) {
         const text = input || '';
         const parsedItems = [];
-
-        // Import the content parser for direct input parsing
-        const { parseSubscriptionContent } = await import('../parsers/subscription/subscriptionContentParser.js');
+        const sanitizeItems = (items) => items.map(item => sanitizeProxyNode(item)).filter(Boolean);
 
         // Try to parse the entire input as a config format (Sing-Box JSON or Clash YAML)
         const directResult = parseSubscriptionContent(text);
@@ -126,7 +126,11 @@ export class BaseConfigBuilder {
                         parsedItems.push(proxy);
                     }
                 }
-                if (parsedItems.length > 0) return parsedItems;
+                if (parsedItems.length > 0) {
+                    const validItems = sanitizeItems(parsedItems);
+                    if (validItems.length > 0) return validItems;
+                    parsedItems.length = 0;
+                }
             }
         }
 
@@ -148,7 +152,11 @@ export class BaseConfigBuilder {
                                     parsedItems.push(proxy);
                                 }
                             }
-                            if (parsedItems.length > 0) return parsedItems;
+                            if (parsedItems.length > 0) {
+                                const validItems = sanitizeItems(parsedItems);
+                                if (validItems.length > 0) return validItems;
+                                parsedItems.length = 0;
+                            }
                         }
                     }
                 }
@@ -172,8 +180,6 @@ export class BaseConfigBuilder {
 
                 // Check if it's an HTTP(S) URL - may use as provider if format matches
                 if (trimmedUrl.startsWith('http://') || trimmedUrl.startsWith('https://')) {
-                    const { fetchSubscriptionWithFormat } = await import('../parsers/subscription/httpSubscriptionFetcher.js');
-
                     try {
                         const fetchResult = await fetchSubscriptionWithFormat(trimmedUrl, this.userAgent);
                         if (fetchResult) {
@@ -260,7 +266,7 @@ export class BaseConfigBuilder {
             }
         }
 
-        return parsedItems;
+        return sanitizeItems(parsedItems);
     }
 
     /**
@@ -280,7 +286,6 @@ export class BaseConfigBuilder {
      */
     async collectProviderNodeNames(content) {
         try {
-            const { parseSubscriptionContent } = await import('../parsers/subscription/subscriptionContentParser.js');
             const result = parseSubscriptionContent(content);
             const proxies = Array.isArray(result?.proxies) ? result.proxies : [];
             proxies.forEach(proxy => {

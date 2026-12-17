@@ -40,6 +40,17 @@ export function createApp(bindings = {}) {
         await next();
     });
 
+    app.use('*', async (c, next) => {
+        await next();
+        c.header('X-Content-Type-Options', 'nosniff');
+        c.header('Referrer-Policy', 'no-referrer');
+        c.header('X-Frame-Options', 'DENY');
+        c.header('Content-Security-Policy', "frame-ancestors 'none'");
+        if (c.req.path !== '/favicon.ico') {
+            c.header('Cache-Control', 'no-store');
+        }
+    });
+
     app.get('/', (c) => {
         const t = c.get('t');
         const lang = resolveLanguage(c.get('lang'));
@@ -512,14 +523,14 @@ export function createApp(bindings = {}) {
 
     app.post('/config', async (c) => {
         try {
-            const { type, content } = await c.req.json();
+            const body = await c.req.json().catch(() => null);
+            if (!body || typeof body !== 'object' || Array.isArray(body)) {
+                return c.text('Invalid JSON payload', 400);
+            }
             const storage = requireConfigStorage(services.configStorage);
-            const configId = await storage.saveConfig(type, content);
+            const configId = await storage.saveConfig(body.type, body.content);
             return c.text(configId);
         } catch (error) {
-            if (error instanceof SyntaxError) {
-                return c.text(`Invalid format: ${error.message}`, 400);
-            }
             return handleError(c, error, runtime.logger);
         }
     });
@@ -746,6 +757,9 @@ function handleError(c, error, logger) {
     if (error instanceof ServiceError) {
         return c.text(error.message, error.status);
     }
+    if (error instanceof SyntaxError) {
+        return c.text('Invalid JSON payload', 400);
+    }
     logger.error?.('Unhandled error', error);
-    return c.text(`Error: ${error.message}`, 500);
+    return c.text('Internal Server Error', 500);
 }
