@@ -722,3 +722,117 @@ export function isNodeIndexSelected(mask, index) {
 	}
 	return (mask.bytes[byteIndex] & (1 << (index & 7))) !== 0;
 }
+
+// Many providers number their nodes in the display name ("美国-04",
+// "香港节点12"). Sort numbered nodes by those numbers ascending (natural
+// order, so 4 comes before 16), keep the remaining names where they are, and
+// keep ties stable. Digit runs inside an ASCII word ("V2Ray", "Hysteria2")
+// are not sequence numbers.
+const NODE_SEQUENCE_RE = /\d+/g;
+
+export function getNodeSequenceTokens(tag) {
+	if (typeof tag !== 'string' || tag === '') {
+		return [];
+	}
+	const tokens = [];
+	NODE_SEQUENCE_RE.lastIndex = 0;
+	let match;
+	while ((match = NODE_SEQUENCE_RE.exec(tag)) !== null) {
+		const start = match.index;
+		const end = start + match[0].length;
+		const before = start > 0 ? tag[start - 1] : '';
+		const after = end < tag.length ? tag[end] : '';
+		if (/[A-Za-z]/.test(before) || /[A-Za-z]/.test(after)) {
+			continue;
+		}
+		tokens.push(match[0]);
+	}
+	return tokens;
+}
+
+function compareNumericStrings(a, b) {
+	const trimmedA = a.replace(/^0+/, '') || '0';
+	const trimmedB = b.replace(/^0+/, '') || '0';
+	if (trimmedA.length !== trimmedB.length) {
+		return trimmedA.length - trimmedB.length;
+	}
+	return trimmedA < trimmedB ? -1 : trimmedA > trimmedB ? 1 : 0;
+}
+
+function compareSequenceTokens(a, b) {
+	if (a.length === 0 && b.length === 0) {
+		return 0;
+	}
+	if (a.length === 0) {
+		return 1;
+	}
+	if (b.length === 0) {
+		return -1;
+	}
+	const length = Math.min(a.length, b.length);
+	for (let i = 0; i < length; i += 1) {
+		const diff = compareNumericStrings(a[i], b[i]);
+		if (diff !== 0) {
+			return diff;
+		}
+	}
+	return a.length - b.length;
+}
+
+export function compareNodeSequence(aTag, bTag) {
+	return compareSequenceTokens(getNodeSequenceTokens(aTag), getNodeSequenceTokens(bTag));
+}
+
+function sortNumberedEntries(entries) {
+	if (!Array.isArray(entries) || entries.length < 2) {
+		return entries.map(entry => entry.payload);
+	}
+	const slots = [];
+	const numbered = [];
+	entries.forEach((entry, position) => {
+		const tokens = getNodeSequenceTokens(entry.tag);
+		if (tokens.length > 0) {
+			slots.push(position);
+			numbered.push({ ...entry, tokens, position });
+		}
+	});
+	if (numbered.length < 2) {
+		return entries.map(entry => entry.payload);
+	}
+	numbered.sort((a, b) => compareSequenceTokens(a.tokens, b.tokens) || (a.position - b.position));
+	const ordered = entries.slice();
+	slots.forEach((slot, index) => {
+		ordered[slot] = numbered[index];
+	});
+	return ordered.map(entry => entry.payload);
+}
+
+export function sortNodesBySequence(items) {
+	if (!Array.isArray(items) || items.length < 2) {
+		return items;
+	}
+	return sortNumberedEntries(items.map((item, index) => ({ tag: item?.tag, index, payload: item })));
+}
+
+function getRawLinkTag(line) {
+	if (typeof line !== 'string') {
+		return '';
+	}
+	const hash = line.lastIndexOf('#');
+	if (hash === -1) {
+		return '';
+	}
+	const fragment = line.slice(hash + 1).trim();
+	try {
+		return decodeURIComponent(fragment);
+	} catch (_) {
+		return fragment;
+	}
+}
+
+export function sortRawLinksBySequence(lines) {
+	if (!Array.isArray(lines) || lines.length < 2) {
+		return lines;
+	}
+	return sortNumberedEntries(lines.map((line, index) => ({ tag: getRawLinkTag(line), index, payload: line })));
+}

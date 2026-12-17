@@ -11,7 +11,7 @@ import { SingboxConfigBuilder } from '../builders/SingboxConfigBuilder.js';
 import { ClashConfigBuilder } from '../builders/ClashConfigBuilder.js';
 import { SurgeConfigBuilder } from '../builders/SurgeConfigBuilder.js';
 import { createTranslator, resolveLanguage } from '../i18n/index.js';
-import { encodeBase64, tryDecodeSubscriptionLines, isUnsafeKey, parseNodeSelection, parseCountryFromNodeName } from '../utils.js';
+import { encodeBase64, tryDecodeSubscriptionLines, isUnsafeKey, parseNodeSelection, parseCountryFromNodeName, sortNodesBySequence, sortRawLinksBySequence } from '../utils.js';
 import { ShortLinkService } from '../services/shortLinkService.js';
 import { OverrideService } from '../services/overrideService.js';
 import { ConfigStorageService } from '../services/configStorageService.js';
@@ -273,12 +273,12 @@ export function createApp(bindings = {}) {
             const extraItems = builder.extraInput
                 ? await builder.parseInputItems(builder.extraInput, { allowProvider: false, applyOverrides: false })
                 : [];
-            const backItems = [...baseItems, ...extraItems];
+            const backItems = sortNodesBySequence([...baseItems, ...extraItems]);
             const extraTags = new Set(extraItems.map(item => item?.tag).filter(Boolean));
             const frontItems = chain
-                ? await builder.applyNodeOverrides(
+                ? sortNodesBySequence(await builder.applyNodeOverrides(
                     await builder.parseInputItems(chain, { allowProvider: false, applyOverrides: false })
-                )
+                ))
                 : [];
 
             // A node can only be replaced in place when the input is a plain
@@ -490,7 +490,7 @@ export function createApp(bindings = {}) {
                 let items = await builder.applyNodeOverrides(
                     await builder.parseInputItems(inputString, { allowProvider: false })
                 );
-                items = await builder.withExtraItems(items);
+                items = sortNodesBySequence(await builder.withExtraItems(items));
                 items = builder.applyNodeSelection(items, 'back');
                 const lines = items
                     .map(item => builder.rawLinks.get(item))
@@ -546,7 +546,8 @@ export function createApp(bindings = {}) {
             finalProxyList.push(...extraLines.filter(item => typeof item === 'string' && item.trim() !== ''));
         }
 
-        const finalString = finalProxyList.join('\n');
+        const orderedProxyList = sortRawLinksBySequence(finalProxyList);
+        const finalString = orderedProxyList.join('\n');
         if (!finalString) {
             return c.text('Missing config parameter', 400);
         }
@@ -554,7 +555,7 @@ export function createApp(bindings = {}) {
         // Xray output is a raw URI list, so an override is a line swap by name.
         const nodeOverrides = await loadNodeOverrides(services.overrides, c.req.query('overridesId'));
         const withOverrides = nodeOverrides
-            ? finalProxyList.map(item => {
+            ? orderedProxyList.map(item => {
                 const hash = item.lastIndexOf('#');
                 if (hash === -1) return item;
                 let tag = item.slice(hash + 1).trim();

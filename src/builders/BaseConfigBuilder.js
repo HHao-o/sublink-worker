@@ -1,7 +1,7 @@
 import { ProxyParser } from '../parsers/index.js';
 import { parseSubscriptionContent } from '../parsers/subscription/subscriptionContentParser.js';
 import { fetchSubscriptionWithFormat } from '../parsers/subscription/httpSubscriptionFetcher.js';
-import { createStableProviderName, deepCopy, tryDecodeSubscriptionLines, decodeBase64, splitConcatenatedLinks, isUnsafeKey, sanitizeProxyNode, isNodeIndexSelected } from '../utils.js';
+import { createStableProviderName, deepCopy, tryDecodeSubscriptionLines, decodeBase64, splitConcatenatedLinks, isUnsafeKey, sanitizeProxyNode, isNodeIndexSelected, sortNodesBySequence } from '../utils.js';
 import { createTranslator } from '../i18n/index.js';
 import { generateRules, getOutbounds, PREDEFINED_RULE_SETS } from '../config/index.js';
 
@@ -58,7 +58,7 @@ export class BaseConfigBuilder {
 
     async build() {
         let customItems = await this.applyNodeOverrides(await this.parseCustomItems());
-        customItems = await this.withExtraItems(customItems);
+        customItems = sortNodesBySequence(await this.withExtraItems(customItems));
         customItems = this.applyNodeSelection(customItems, 'back');
         this.addCustomItems(customItems);
         this.addSelectors();
@@ -142,13 +142,13 @@ export class BaseConfigBuilder {
     async parseInputItems(input, { allowProvider = true, applyOverrides = true } = {}) {
         const text = input || '';
         const parsedItems = [];
-        const sanitizeItems = (items) => items.map(item => {
+        const sanitizeItems = (items) => sortNodesBySequence(items.map(item => {
             const sanitized = sanitizeProxyNode(item);
             if (sanitized && sanitized !== item && this.rawLinks.has(item)) {
                 this.rawLinks.set(sanitized, this.rawLinks.get(item));
             }
             return sanitized;
-        }).filter(Boolean);
+        }).filter(Boolean));
 
         // Try to parse the entire input as a config format (Sing-Box JSON or Clash YAML)
         const directResult = parseSubscriptionContent(text);

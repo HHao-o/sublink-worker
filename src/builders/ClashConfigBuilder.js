@@ -1,7 +1,7 @@
 import yaml from 'js-yaml';
 import { CLASH_CONFIG, generateRules, generateClashRuleSets, getOutbounds, PREDEFINED_RULE_SETS, DIRECT_DEFAULT_RULES } from '../config/index.js';
 import { BaseConfigBuilder } from './BaseConfigBuilder.js';
-import { deepCopy, groupProxiesByCountry, buildCountryNameFilter, isValidRealityPublicKey } from '../utils.js';
+import { deepCopy, groupProxiesByCountry, buildCountryNameFilter, isValidRealityPublicKey, sortNodesBySequence } from '../utils.js';
 import { addProxyWithDedup } from './helpers/proxyHelpers.js';
 import { buildSelectorMembers, buildNodeSelectMembers, buildCustomRuleMembers, uniqueNames } from './helpers/groupBuilder.js';
 import { emitClashRules, sanitizeClashProxyGroups } from './helpers/clashConfigUtils.js';
@@ -74,11 +74,11 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
         let backItems = await this.applyNodeOverrides(
             await this.parseInputItems(this.inputString, { allowProvider: !this.chainInput && !this.nodeSelection })
         );
-        backItems = await this.withExtraItems(backItems);
+        backItems = sortNodesBySequence(await this.withExtraItems(backItems));
         const frontItems = this.chainInput
-            ? await this.applyNodeOverrides(
+            ? sortNodesBySequence(await this.applyNodeOverrides(
                 await this.parseInputItems(this.chainInput, { allowProvider: false, applyOverrides: false })
-            )
+            ))
             : [];
 
         const selectedBackItems = this.applyNodeSelection(backItems, 'back');
