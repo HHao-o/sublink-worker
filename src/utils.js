@@ -723,18 +723,21 @@ export function isNodeIndexSelected(mask, index) {
 	return (mask.bytes[byteIndex] & (1 << (index & 7))) !== 0;
 }
 
-// Many providers number their nodes in the display name ("美国-04",
-// "香港节点12"). Sort numbered nodes by those numbers ascending (natural
-// order, so 4 comes before 16), keep the remaining names where they are, and
-// keep ties stable. Digit runs inside an ASCII word ("V2Ray", "Hysteria2")
-// are not sequence numbers.
+// Group node names that share the same naming format ("美国-01" with
+// "美国-02", "us 美国1" with "us 美国1v6") so they sort next to each other
+// instead of interleaving by number. Inside a group, numbered names sort by
+// their number ascending (natural order, so 4 comes before 16); names without
+// a usable sequence keep their original relative order. Groups keep the order
+// in which they first appear in the input.
 const NODE_SEQUENCE_RE = /\d+/g;
+const NODE_GROUP_TRIM_RE = /[-_.\s]+$/;
 
-export function getNodeSequenceTokens(tag) {
+function getNodeSequenceInfo(tag) {
 	if (typeof tag !== 'string' || tag === '') {
-		return [];
+		return { tokens: [], firstIndex: -1 };
 	}
 	const tokens = [];
+	let firstIndex = -1;
 	NODE_SEQUENCE_RE.lastIndex = 0;
 	let match;
 	while ((match = NODE_SEQUENCE_RE.exec(tag)) !== null) {
@@ -742,12 +745,32 @@ export function getNodeSequenceTokens(tag) {
 		const end = start + match[0].length;
 		const before = start > 0 ? tag[start - 1] : '';
 		const after = end < tag.length ? tag[end] : '';
-		if (/[A-Za-z]/.test(before) || /[A-Za-z]/.test(after)) {
+		// Digits inside an ASCII word ("V2Ray") are part of the name, not a sequence.
+		if (/[A-Za-z]/.test(before) && /[A-Za-z]/.test(after)) {
 			continue;
+		}
+		if (firstIndex === -1) {
+			firstIndex = start;
 		}
 		tokens.push(match[0]);
 	}
-	return tokens;
+	return { tokens, firstIndex };
+}
+
+export function getNodeSequenceTokens(tag) {
+	return getNodeSequenceInfo(tag).tokens;
+}
+
+export function getNodeNameGroup(tag) {
+	const text = typeof tag === 'string' ? tag.trim() : '';
+	if (!text) {
+		return '';
+	}
+	const { firstIndex } = getNodeSequenceInfo(text);
+	if (firstIndex === -1) {
+		return text;
+	}
+	return text.slice(0, firstIndex).replace(NODE_GROUP_TRIM_RE, '');
 }
 
 function compareNumericStrings(a, b) {
@@ -760,15 +783,6 @@ function compareNumericStrings(a, b) {
 }
 
 function compareSequenceTokens(a, b) {
-	if (a.length === 0 && b.length === 0) {
-		return 0;
-	}
-	if (a.length === 0) {
-		return 1;
-	}
-	if (b.length === 0) {
-		return -1;
-	}
 	const length = Math.min(a.length, b.length);
 	for (let i = 0; i < length; i += 1) {
 		const diff = compareNumericStrings(a[i], b[i]);
@@ -780,38 +794,55 @@ function compareSequenceTokens(a, b) {
 }
 
 export function compareNodeSequence(aTag, bTag) {
+	const aGroup = getNodeNameGroup(aTag);
+	const bGroup = getNodeNameGroup(bTag);
+	if (aGroup !== bGroup) {
+		return aGroup < bGroup ? -1 : 1;
+	}
 	return compareSequenceTokens(getNodeSequenceTokens(aTag), getNodeSequenceTokens(bTag));
 }
 
-function sortNumberedEntries(entries) {
+function sortGroupedEntries(entries) {
 	if (!Array.isArray(entries) || entries.length < 2) {
 		return entries.map(entry => entry.payload);
 	}
-	const slots = [];
-	const numbered = [];
-	entries.forEach((entry, position) => {
-		const tokens = getNodeSequenceTokens(entry.tag);
-		if (tokens.length > 0) {
-			slots.push(position);
-			numbered.push({ ...entry, tokens, position });
+	const groupRanks = new Map();
+	const prepared = entries.map((entry, index) => {
+		const group = getNodeNameGroup(entry.tag);
+		if (!groupRanks.has(group)) {
+			groupRanks.set(group, groupRanks.size);
 		}
+		return {
+			...entry,
+			index,
+			groupRank: groupRanks.get(group),
+			tokens: getNodeSequenceTokens(entry.tag)
+		};
 	});
-	if (numbered.length < 2) {
-		return entries.map(entry => entry.payload);
-	}
-	numbered.sort((a, b) => compareSequenceTokens(a.tokens, b.tokens) || (a.position - b.position));
-	const ordered = entries.slice();
-	slots.forEach((slot, index) => {
-		ordered[slot] = numbered[index];
+	prepared.sort((a, b) => {
+		if (a.groupRank !== b.groupRank) {
+			return a.groupRank - b.groupRank;
+		}
+		const aHas = a.tokens.length > 0;
+		const bHas = b.tokens.length > 0;
+		if (aHas && bHas) {
+			const diff = compareSequenceTokens(a.tokens, b.tokens);
+			if (diff !== 0) {
+				return diff;
+			}
+		} else if (aHas !== bHas) {
+			return aHas ? -1 : 1;
+		}
+		return a.index - b.index;
 	});
-	return ordered.map(entry => entry.payload);
+	return prepared.map(entry => entry.payload);
 }
 
 export function sortNodesBySequence(items) {
 	if (!Array.isArray(items) || items.length < 2) {
 		return items;
 	}
-	return sortNumberedEntries(items.map((item, index) => ({ tag: item?.tag, index, payload: item })));
+	return sortGroupedEntries(items.map((item, index) => ({ tag: item?.tag, index, payload: item })));
 }
 
 function getRawLinkTag(line) {
@@ -834,5 +865,5 @@ export function sortRawLinksBySequence(lines) {
 	if (!Array.isArray(lines) || lines.length < 2) {
 		return lines;
 	}
-	return sortNumberedEntries(lines.map((line, index) => ({ tag: getRawLinkTag(line), index, payload: line })));
+	return sortGroupedEntries(lines.map((line, index) => ({ tag: getRawLinkTag(line), index, payload: line })));
 }
