@@ -11,7 +11,7 @@ import { SingboxConfigBuilder } from '../builders/SingboxConfigBuilder.js';
 import { ClashConfigBuilder } from '../builders/ClashConfigBuilder.js';
 import { SurgeConfigBuilder } from '../builders/SurgeConfigBuilder.js';
 import { createTranslator, resolveLanguage } from '../i18n/index.js';
-import { encodeBase64, tryDecodeSubscriptionLines, isUnsafeKey } from '../utils.js';
+import { encodeBase64, tryDecodeSubscriptionLines, isUnsafeKey, parseNodeSelection } from '../utils.js';
 import { ShortLinkService } from '../services/shortLinkService.js';
 import { OverrideService } from '../services/overrideService.js';
 import { ConfigStorageService } from '../services/configStorageService.js';
@@ -39,6 +39,7 @@ const QUERY_PARAM_LIMITS = {
     configId: 128,
     overridesId: 128,
     shortCode: 64,
+    selected: 32 * 1024,
     lang: 32
 };
 
@@ -168,6 +169,7 @@ export function createApp(bindings = {}) {
                 includeAutoSelect
             );
             builder.nodeOverrides = await loadNodeOverrides(services.overrides, overridesId);
+            builder.nodeSelection = parseNodeSelection(c.req.query('selected'));
             builder.extraInput = extraInput;
             await builder.build();
             const userinfo = builder.getSubscriptionUserinfo();
@@ -222,6 +224,7 @@ export function createApp(bindings = {}) {
                 chainInput
             );
             builder.nodeOverrides = await loadNodeOverrides(services.overrides, overridesId);
+            builder.nodeSelection = parseNodeSelection(c.req.query('selected'));
             builder.extraInput = extraInput;
             await builder.build();
             const userinfo = builder.getSubscriptionUserinfo();
@@ -397,6 +400,7 @@ export function createApp(bindings = {}) {
             );
             builder.setSubscriptionUrl(c.req.url);
             builder.nodeOverrides = await loadNodeOverrides(services.overrides, overridesId);
+            builder.nodeSelection = parseNodeSelection(c.req.query('selected'));
             builder.extraInput = extraInput;
             await builder.build();
 
@@ -459,10 +463,44 @@ export function createApp(bindings = {}) {
             return c.text('Missing config parameter', 400);
         }
 
+        const extraInput = c.req.query('extra');
+        const userAgent = c.req.query('ua') || getRequestHeader(c.req, 'User-Agent') || DEFAULT_USER_AGENT;
+        const selection = parseNodeSelection(c.req.query('selected'));
+
+        // A selected subset of raw URI nodes cannot be filtered out of an
+        // already-encoded blob; parse it through the same pipeline as /parse
+        // so indexes match the preview, then emit only the chosen raw links.
+        if (selection) {
+            try {
+                const builder = new ClashConfigBuilder(inputString, [], [], null, c.get('lang'), userAgent);
+                builder.nodeOverrides = await loadNodeOverrides(services.overrides, c.req.query('overridesId'));
+                builder.nodeSelection = selection;
+                builder.extraInput = extraInput;
+                let items = await builder.applyNodeOverrides(
+                    await builder.parseInputItems(inputString, { allowProvider: false })
+                );
+                items = await builder.withExtraItems(items);
+                items = builder.applyNodeSelection(items, 'back');
+                const lines = items
+                    .map(item => builder.rawLinks.get(item))
+                    .filter(raw => typeof raw === 'string' && raw.trim() !== '');
+                if (lines.length === 0) {
+                    return c.text('No selected nodes', 400);
+                }
+                const responseHeaders = {};
+                const userinfo = builder.getSubscriptionUserinfo();
+                if (userinfo) {
+                    responseHeaders['subscription-userinfo'] = userinfo;
+                }
+                return c.text(encodeBase64(lines.join('\n')), 200, responseHeaders);
+            } catch (error) {
+                return handleError(c, error, runtime.logger);
+            }
+        }
+
         const proxylist = inputString.split('\n');
         const finalProxyList = [];
         let subscriptionUserinfo;
-        const userAgent = c.req.query('ua') || getRequestHeader(c.req, 'User-Agent') || DEFAULT_USER_AGENT;
         const headers = new Headers();
         headers.set('User-Agent', userAgent);
 
@@ -491,7 +529,6 @@ export function createApp(bindings = {}) {
         }
 
         // Xray output is a raw URI list; extra nodes are appended as URI lines.
-        const extraInput = c.req.query('extra');
         if (extraInput && extraInput.trim()) {
             let extraLines = tryDecodeSubscriptionLines(extraInput);
             if (!Array.isArray(extraLines)) extraLines = [extraLines];

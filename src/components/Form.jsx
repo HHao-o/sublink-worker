@@ -558,6 +558,21 @@ export const Form = (props) => {
               <span x-text={`continuing ? ${JSON.stringify(t('processing'))} : ${JSON.stringify(t('continueWithCurrentLink'))}`}>{t('continueWithCurrentLink')}</span>
             </button>
             <span class="meta"><span x-text="parsedNodes?.length || 0"></span> NODES</span>
+            <button
+              type="button"
+              class="select-all-btn"
+              x-show="hasNodeSelection()"
+              x-cloak
+              x-bind:class="{'checked': allNodesSelected()}"
+              x-bind:aria-pressed="allNodesSelected() ? 'true' : 'false'"
+              aria-label={t('selectAllNodes')}
+              {...{'x-on:click': 'toggleSelectAllNodes()'}}
+            >
+              <span class="select-all-box" aria-hidden="true">
+                <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.2 5 8.7 9.5 3.7" /></svg>
+              </span>
+              <span>{t('selectAllNodes')}</span>
+            </button>
             <button type="button" class="btn-outline" {...{'x-on:click': 'startAddNode()'}}>+ {t('addNode')}</button>
           </div>
         </div>
@@ -588,7 +603,12 @@ export const Form = (props) => {
 
         <div class="nodes-list" role="list">
           <template x-for="(node, index) in (parsedNodes || [])" x-bind:key="index">
-            <div class="node-row" role="listitem">
+            <div
+              class="node-row"
+              role="listitem"
+              x-bind:class="{'selected': isNodeSelected(index)}"
+              {...{'x-on:click': 'toggleNodeSelection(index, $event)'}}
+            >
               <div class="node-top">
                 <span class="node-name truncate" x-text="node.tag"></span>
                 <div class="node-head-actions">

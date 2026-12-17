@@ -139,6 +139,8 @@ export const formLogicFn = (t) => {
             qrOpen: false,
             qrLink: '',
             rawOpenIndex: null,
+            selectedNodes: new Set(),
+            selectedNodeCount: 0,
 
             init() {
                 // Load translations
@@ -195,6 +197,7 @@ export const formLogicFn = (t) => {
                 // Watchers to save state
                 this.$watch('input', val => {
                     localStorage.setItem('inputTextarea', val);
+                    this.resetNodeSelection();
                     this.handleInputChange(val);
                 });
                 this.$watch('showAdvanced', val => localStorage.setItem('advancedToggle', val));
@@ -213,8 +216,14 @@ export const formLogicFn = (t) => {
                     this.resetConfigValidation();
                 });
                 this.$watch('customShortCode', val => localStorage.setItem('customShortCode', val));
-                this.$watch('chainMode', val => localStorage.setItem('chainMode', val));
-                this.$watch('chainInput', val => localStorage.setItem('chainInput', val));
+                this.$watch('chainMode', val => {
+                    localStorage.setItem('chainMode', val);
+                    this.resetNodeSelection();
+                });
+                this.$watch('chainInput', val => {
+                    localStorage.setItem('chainInput', val);
+                    this.resetNodeSelection();
+                });
                 this.$watch('accordionSections', val => localStorage.setItem('accordionSections', JSON.stringify(val)), { deep: true });
             },
 
@@ -259,6 +268,94 @@ export const formLogicFn = (t) => {
 
             toggleRawNode(index) {
                 this.rawOpenIndex = this.rawOpenIndex === index ? null : index;
+            },
+
+            resetNodeSelection() {
+                this.selectedNodes = new Set();
+                this.selectedNodeCount = 0;
+            },
+
+            isNodeSelected(index) {
+                return this.selectedNodes instanceof Set && this.selectedNodes.has(index);
+            },
+
+            hasNodeSelection() {
+                return this.selectedNodeCount > 0 && (this.parsedNodes?.length || 0) > 1;
+            },
+
+            allNodesSelected() {
+                const total = this.parsedNodes?.length || 0;
+                return total > 1 && this.selectedNodeCount === total;
+            },
+
+            toggleNodeSelection(index, event) {
+                const target = event?.target;
+                if (target && typeof target.closest === 'function' &&
+                    target.closest('button, a, input, textarea, select, .raw-popover, .node-edit')) {
+                    return;
+                }
+                const total = this.parsedNodes?.length || 0;
+                if (total <= 1) return;
+                if (!(this.selectedNodes instanceof Set)) {
+                    this.selectedNodes = new Set();
+                }
+                if (this.selectedNodes.has(index)) {
+                    this.selectedNodes.delete(index);
+                } else {
+                    this.selectedNodes.add(index);
+                }
+                this.selectedNodeCount = this.selectedNodes.size;
+            },
+
+            toggleSelectAllNodes() {
+                const total = this.parsedNodes?.length || 0;
+                if (total <= 1) return;
+                if (this.selectedNodeCount >= total) {
+                    this.resetNodeSelection();
+                    return;
+                }
+                const next = new Set();
+                for (let index = 0; index < total; index += 1) {
+                    next.add(index);
+                }
+                this.selectedNodes = next;
+                this.selectedNodeCount = total;
+            },
+
+            buildNodeSelectionParam() {
+                const nodes = this.parsedNodes || [];
+                const total = nodes.length;
+                if (total <= 1 || this.selectedNodeCount <= 0 || this.selectedNodeCount >= total) {
+                    return '';
+                }
+                const frontSelected = [];
+                const backSelected = [];
+                let frontTotal = 0;
+                let backTotal = 0;
+                for (let index = 0; index < total; index += 1) {
+                    const isFront = nodes[index]?.role === 'front';
+                    const localIndex = isFront ? frontTotal++ : backTotal++;
+                    if (this.isNodeSelected(index)) {
+                        (isFront ? frontSelected : backSelected).push(localIndex);
+                    }
+                }
+                const encodeBitset = (indexes, count) => {
+                    if (count === 0) return null;
+                    if (indexes.length === 0) return '';
+                    const bytes = new Uint8Array(Math.ceil(count / 8));
+                    indexes.forEach((i) => {
+                        bytes[i >> 3] |= 1 << (i & 7);
+                    });
+                    let binary = '';
+                    for (let i = 0; i < bytes.length; i += 1) {
+                        binary += String.fromCharCode(bytes[i]);
+                    }
+                    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+                };
+                const parts = [];
+                if (frontTotal > 0) parts.push(`f:${encodeBitset(frontSelected, frontTotal) ?? ''}`);
+                if (backTotal > 0) parts.push(`b:${encodeBitset(backSelected, backTotal) ?? ''}`);
+                return parts.join(';');
             },
 
             getPresetLabel() {
@@ -485,6 +582,7 @@ export const formLogicFn = (t) => {
                     this.input = '';
                     this.chainInput = '';
                     this.parsedNodes = null;
+                    this.resetNodeSelection();
                     this.overrides = {};
                     this.overridesBaseId = '';
                     this.overridesDirty = false;
@@ -729,6 +827,14 @@ export const formLogicFn = (t) => {
                         const mergedExtra = [existingExtra, this.extraNodes.join('\n')].filter(Boolean).join('\n');
                         params.set('extra', mergedExtra);
                     }
+
+                    const selectionParam = this.buildNodeSelectionParam();
+                    if (selectionParam) {
+                        params.set('selected', selectionParam);
+                    } else {
+                        params.delete('selected');
+                    }
+
                     const finalQueryString = params.toString();                    this.generatedLinks = {
                         xray: origin + '/xray?' + finalQueryString,
                         singbox: origin + '/singbox?' + finalQueryString,
@@ -798,6 +904,7 @@ export const formLogicFn = (t) => {
                     const data = await res.json();
                     this.parsedNodes = Array.isArray(data?.proxies) ? data.proxies : [];
                     this.rawOpenIndex = null;
+                    this.resetNodeSelection();
                     this.$nextTick(() => {
                         const section = document.getElementById('node-preview');
                         if (section) {

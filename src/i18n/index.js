@@ -233,6 +233,7 @@ export const translations = {
     toggleRuleDetails: '展开/收起规则列表',
     rawNodeButton: '原始',
     rawNodeLabel: '原始节点链接',
+    selectAllNodes: '全选',
     includeAutoSelectTip: '生成 url-test / urltest 自动测速分组',
     // UpdateChecker
     newVersionAvailable: '发现新版本',
@@ -469,6 +470,7 @@ export const translations = {
     toggleRuleDetails: 'Expand/collapse rule list',
     rawNodeButton: 'Raw',
     rawNodeLabel: 'Original node link',
+    selectAllNodes: 'Select all',
     includeAutoSelectTip: 'Generate url-test / urltest auto-select groups',
     // UpdateChecker
     newVersionAvailable: 'New Version Available',
@@ -663,6 +665,7 @@ export const translations = {
     toggleRuleDetails: 'باز/بسته کردن فهرست قوانین',
     rawNodeButton: 'اصلی',
     rawNodeLabel: 'لینک اصلی نود',
+    selectAllNodes: 'انتخاب همه',
     includeAutoSelectTip: 'تولید گروه‌های انتخاب خودکار url-test / urltest',
     // UpdateChecker
     newVersionAvailable: 'نسخه جدید موجود است',
@@ -857,6 +860,7 @@ export const translations = {
     toggleRuleDetails: 'Показать/скрыть список правил',
     rawNodeButton: 'Исх.',
     rawNodeLabel: 'Исходная ссылка узла',
+    selectAllNodes: 'Выбрать все',
     includeAutoSelectTip: 'Создавать группы автотеста url-test / urltest',
     // UpdateChecker
     newVersionAvailable: 'Доступна новая версия',

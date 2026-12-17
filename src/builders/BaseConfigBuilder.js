@@ -1,7 +1,7 @@
 import { ProxyParser } from '../parsers/index.js';
 import { parseSubscriptionContent } from '../parsers/subscription/subscriptionContentParser.js';
 import { fetchSubscriptionWithFormat } from '../parsers/subscription/httpSubscriptionFetcher.js';
-import { createStableProviderName, deepCopy, tryDecodeSubscriptionLines, decodeBase64, splitConcatenatedLinks, isUnsafeKey, sanitizeProxyNode } from '../utils.js';
+import { createStableProviderName, deepCopy, tryDecodeSubscriptionLines, decodeBase64, splitConcatenatedLinks, isUnsafeKey, sanitizeProxyNode, isNodeIndexSelected } from '../utils.js';
 import { createTranslator } from '../i18n/index.js';
 import { generateRules, getOutbounds, PREDEFINED_RULE_SETS } from '../config/index.js';
 
@@ -52,14 +52,33 @@ export class BaseConfigBuilder {
         // node preview's "original link" popover. Kept off the IR objects so
         // it can never leak into generated client configs.
         this.rawLinks = new WeakMap();
+        // Optional selection from the node preview, keyed by preview order.
+        this.nodeSelection = null;
     }
 
     async build() {
         let customItems = await this.applyNodeOverrides(await this.parseCustomItems());
         customItems = await this.withExtraItems(customItems);
+        customItems = this.applyNodeSelection(customItems, 'back');
         this.addCustomItems(customItems);
         this.addSelectors();
         return this.formatConfig();
+    }
+
+    /**
+     * Keep only nodes selected in the node preview. Indexes are local to the
+     * role (front chain nodes vs back nodes in parse order), matching /parse.
+     * A missing role leaves that role untouched.
+     */
+    applyNodeSelection(items, role) {
+        if (!this.nodeSelection) {
+            return items;
+        }
+        const mask = this.nodeSelection[role];
+        if (mask === null || mask === undefined) {
+            return items;
+        }
+        return items.filter((_, index) => isNodeIndexSelected(mask, index));
     }
 
     /**

@@ -659,3 +659,66 @@ export function buildCountryNameFilter({ emoji, aliases } = {}) {
 	COUNTRY_FILTER_CACHE.set(cacheKey, filter);
 	return filter;
 }
+
+// Node preview selection travels in the URL as role-scoped bitsets:
+// `f:<base64url>;b:<base64url>` (front/back in preview order). Each set bit
+// selects the node at that local index inside its role; an empty bitset
+// intentionally selects no nodes for that role. Missing role means no
+// constraint. This keeps selection for thousands of nodes far smaller than a
+// list of indexes.
+const NODE_SELECTION_ROLES = { f: 'front', front: 'front', b: 'back', back: 'back' };
+
+export function parseNodeSelection(raw) {
+	if (typeof raw !== 'string') {
+		return null;
+	}
+	const value = raw.trim();
+	if (!value) {
+		return null;
+	}
+	const selection = { front: null, back: null };
+	for (const part of value.split(';')) {
+		const separator = part.indexOf(':');
+		if (separator <= 0) {
+			return null;
+		}
+		const role = NODE_SELECTION_ROLES[part.slice(0, separator)];
+		if (!role || selection[role] !== null) {
+			return null;
+		}
+		const encoded = part.slice(separator + 1);
+		if (!/^[A-Za-z0-9_-]*$/.test(encoded)) {
+			return null;
+		}
+		try {
+			const base64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+			const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+			const binary = atob(padded);
+			const bytes = new Uint8Array(binary.length);
+			for (let i = 0; i < binary.length; i += 1) {
+				bytes[i] = binary.charCodeAt(i);
+			}
+			selection[role] = { bytes };
+		} catch (_) {
+			return null;
+		}
+	}
+	if (selection.front === null && selection.back === null) {
+		return null;
+	}
+	return selection;
+}
+
+export function isNodeIndexSelected(mask, index) {
+	if (mask === null || mask === undefined) {
+		return true;
+	}
+	if (!Number.isInteger(index) || index < 0) {
+		return false;
+	}
+	const byteIndex = index >> 3;
+	if (byteIndex >= mask.bytes.length) {
+		return false;
+	}
+	return (mask.bytes[byteIndex] & (1 << (index & 7))) !== 0;
+}

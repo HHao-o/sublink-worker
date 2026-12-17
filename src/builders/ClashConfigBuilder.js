@@ -68,9 +68,11 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
 
     async build() {
         // Chain mode cannot use proxy-providers: the back proxies need a
-        // concrete dialer-proxy target that lives in this same config.
+        // concrete dialer-proxy target that lives in this same config. A node
+        // selection also has to inline nodes because a remote provider cannot
+        // be filtered to the selected subset.
         let backItems = await this.applyNodeOverrides(
-            await this.parseInputItems(this.inputString, { allowProvider: !this.chainInput })
+            await this.parseInputItems(this.inputString, { allowProvider: !this.chainInput && !this.nodeSelection })
         );
         backItems = await this.withExtraItems(backItems);
         const frontItems = this.chainInput
@@ -79,9 +81,11 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
             )
             : [];
 
-        this.addCustomItems(backItems);
-        if (frontItems.length > 0) {
-            this.applyChainProxy(frontItems);
+        const selectedBackItems = this.applyNodeSelection(backItems, 'back');
+        const selectedFrontItems = this.applyNodeSelection(frontItems, 'front');
+        this.addCustomItems(selectedBackItems);
+        if (selectedFrontItems.length > 0) {
+            this.applyChainProxy(selectedFrontItems);
         }
 
         this.addSelectors();

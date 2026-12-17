@@ -441,12 +441,32 @@ export const Layout = (props) => {
           .btn-outline { height: 34px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--muted); font-size: 11px; font-weight: 650; cursor: pointer; transition: color .16s, border-color .16s, background .16s; }
           .btn-outline:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
           .btn-outline:disabled { opacity: .5; cursor: not-allowed; }
+          .select-all-btn { height: 34px; padding: 0 11px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--muted); font-size: 11px; font-weight: 650; cursor: pointer; transition: color .16s, border-color .16s, background .16s; }
+          .select-all-btn:hover { color: #1E4A0A; border-color: #6ED400; background: #DBFF8A; }
+          .select-all-btn.checked { color: #12280A; border-color: #62C800; background: #C8FF4D; }
+          .select-all-box { width: 14px; height: 14px; display: grid; place-items: center; flex: none; border: 1.5px solid var(--line-strong); border-radius: 4px; background: var(--panel); color: transparent; transition: border-color .16s, background .16s, color .16s; }
+          .select-all-btn:hover .select-all-box { border-color: #4FB500; }
+          .select-all-btn.checked .select-all-box { border-color: #10240A; background: #10240A; color: #C8FF4D; }
+          .select-all-box svg { width: 10px; height: 10px; display: block; }
           .add-node-panel { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel-2); }
           .add-node-panel .input { background: var(--panel); }
           .add-node-panel .adv-actions { margin-top: 0; }
           .nodes-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; overflow: visible; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
-          .node-row { position: relative; display: flex; flex-direction: column; gap: 7px; min-width: 0; padding: 12px 13px 9px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel); box-shadow: 0 4px 14px rgba(30, 43, 80, .035); font-size: 11.5px; transition: border-color .15s, box-shadow .15s; }
+          .node-row { position: relative; display: flex; flex-direction: column; gap: 7px; min-width: 0; padding: 12px 13px 9px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel); box-shadow: 0 4px 14px rgba(30, 43, 80, .035); font-size: 11.5px; cursor: pointer; transition: border-color .15s, box-shadow .15s, background .15s; }
           .node-row:hover { border-color: var(--line-strong); box-shadow: 0 6px 18px rgba(30, 43, 80, .06); }
+          .node-row.selected { border-color: #5CC400; background: #C8FF4D; box-shadow: 0 0 0 1px rgba(98, 200, 0, .5), 0 0 20px rgba(170, 255, 70, .4); }
+          .node-row.selected:hover { border-color: #4EB300; background: #C8FF4D; box-shadow: 0 0 0 1px rgba(98, 200, 0, .6), 0 0 24px rgba(170, 255, 70, .5); }
+          .node-row.selected .node-name,
+          .node-row.selected .node-addr { color: #10240A; }
+          .node-row.selected .proto,
+          .node-row.selected .raw-btn { border-color: rgba(16, 36, 10, .26); background: rgba(255, 255, 255, .52); color: #17310B; }
+          .node-row.selected .raw-btn:hover,
+          .node-row.selected .raw-btn.active { border-color: #10240A; background: #10240A; color: #D6FF7A; }
+          .node-row.selected .text-btn { color: #1D3A0E; }
+          .node-row.selected .text-btn:hover { color: #10240A; background: rgba(16, 36, 10, .1); }
+          .node-row.selected .text-btn.danger { color: #7C1A0B; }
+          .node-row.selected .node-badge { border-color: rgba(16, 36, 10, .22); background: rgba(255, 255, 255, .5); color: #1B360D; }
+          .node-row.selected .node-edit { border-top-color: rgba(16, 36, 10, .28); }
           .node-top { display: flex; align-items: center; justify-content: space-between; gap: 7px; min-width: 0; }
           .node-head-actions { display: flex; align-items: center; flex: none; gap: 5px; }
           .raw-btn { height: 22px; padding: 0 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--muted); font-size: 9.5px; font-weight: 650; line-height: 1; white-space: nowrap; cursor: pointer; transition: color .16s, border-color .16s, background .16s; }
