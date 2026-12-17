@@ -96,6 +96,10 @@ export const Layout = (props) => {
 
           *, *::before, *::after { box-sizing: border-box; }
           html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+          html, body { scrollbar-width: none; -ms-overflow-style: none; }
+          html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
+          * { scrollbar-width: none; -ms-overflow-style: none; }
+          *::-webkit-scrollbar { width: 0; height: 0; display: none; }
           body {
             margin: 0;
             min-height: 100vh;

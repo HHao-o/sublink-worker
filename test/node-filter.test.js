@@ -40,6 +40,29 @@ describe('node country filter', () => {
         expect(Object.keys(json.countries)).toEqual(['JP', 'HK']);
     });
 
+    it('recognizes HongKong without a space as Hong Kong', async () => {
+        const app = createApp(runtime());
+        const config = [
+            'vless://11111111-1111-1111-1111-111111111111@1.1.1.1:443?type=tcp&security=tls#HongKong-Bauhainia',
+            'vless://11111111-1111-1111-1111-111111111111@2.2.2.2:443?type=tcp&security=tls#HongKong-Hibiscus',
+            'vless://11111111-1111-1111-1111-111111111111@3.3.3.3:443?type=tcp&security=tls#Japan-01'
+        ].join('\n');
+
+        const res = await app.request('http://x/parse', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ config })
+        });
+        expect(res.status).toBe(200);
+        const json = await res.json();
+        expect(json.proxies.map(node => [node.tag, node.country])).toEqual([
+            ['HongKong-Bauhainia', 'HK'],
+            ['HongKong-Hibiscus', 'HK'],
+            ['Japan-01', 'JP']
+        ]);
+        expect(json.countries.HK).toMatchObject({ zhName: '香港', emoji: '🇭🇰' });
+    });
+
     it('groups countries with counts and puts unmatched nodes in Other last', () => {
         const data = createData();
         data.parsedNodes = [

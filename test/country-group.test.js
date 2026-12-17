@@ -111,6 +111,8 @@ vmess://ewogICJ2IjogIjIiLAogICJwcyI6ICJ0dzEubm9kZS5jb20iLAogICJhZGQiOiAidHcxLm5v
 
         it('should match Chinese aliases without issues', () => {
             expect(parseCountryFromNodeName('香港节点1')).toMatchObject({ code: 'HK' });
+            expect(parseCountryFromNodeName('HongKong-Bauhainia')).toMatchObject({ code: 'HK', zhName: '香港' });
+            expect(parseCountryFromNodeName('Hong-Kong-01')).toMatchObject({ code: 'HK' });
             expect(parseCountryFromNodeName('日本高速')).toMatchObject({ code: 'JP' });
             expect(parseCountryFromNodeName('新加坡专线')).toMatchObject({ code: 'SG' });
         });

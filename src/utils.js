@@ -568,7 +568,7 @@ export function parseArray(value) {
 }
 
 export const COUNTRY_DATA = {
-	'HK': { name: 'Hong Kong', zhName: '香港', emoji: '🇭🇰', aliases: ['香港', 'Hong Kong', 'HK'] },
+	'HK': { name: 'Hong Kong', zhName: '香港', emoji: '🇭🇰', aliases: ['香港', 'Hong Kong', 'HongKong', 'Hong-Kong', 'HK', 'HKG'] },
 	'TW': { name: 'Taiwan', zhName: '台湾', emoji: '🇹🇼', aliases: ['台湾', 'Taiwan', 'TW'] },
 	'JP': { name: 'Japan', zhName: '日本', emoji: '🇯🇵', aliases: ['日本', 'Japan', 'JP'] },
 	'KR': { name: 'Korea', zhName: '韩国', emoji: '🇰🇷', aliases: ['韩国', 'Korea', 'KR'] },
