@@ -75,6 +75,7 @@ export const formLogicFn = (t) => {
             chainInput: '',
             showAdvanced: false,
             activeTab: 'rules',
+            rulesCollapsed: true,
             // Accordion states for each section (二级手风琴状态)
             accordionSections: {
                 rules: true,        // 规则选择 - 默认展开
@@ -249,6 +250,10 @@ export const formLogicFn = (t) => {
                 const currentIndex = tabs.indexOf(this.activeTab);
                 const nextIndex = (currentIndex + direction + tabs.length) % tabs.length;
                 this.activeTab = tabs[nextIndex];
+            },
+
+            toggleRulesCollapsed() {
+                this.rulesCollapsed = !this.rulesCollapsed;
             },
 
             getPresetLabel() {

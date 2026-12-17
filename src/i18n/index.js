@@ -230,6 +230,7 @@ export const translations = {
     nodesPreviewTitle: '节点预览',
     nodesPreviewSub: '粘贴内容解析出的节点，可在导出前替换或追加。',
     advancedSettings: '高级设置',
+    toggleRuleDetails: '展开/收起规则列表',
     includeAutoSelectTip: '生成 url-test / urltest 自动测速分组',
     // UpdateChecker
     newVersionAvailable: '发现新版本',
@@ -463,6 +464,7 @@ export const translations = {
     nodesPreviewTitle: 'Node Preview',
     nodesPreviewSub: 'Nodes parsed from the input can be replaced or added before export.',
     advancedSettings: 'Advanced Settings',
+    toggleRuleDetails: 'Expand/collapse rule list',
     includeAutoSelectTip: 'Generate url-test / urltest auto-select groups',
     // UpdateChecker
     newVersionAvailable: 'New Version Available',
@@ -654,6 +656,7 @@ export const translations = {
     nodesPreviewTitle: 'پیش‌نمایش نودها',
     nodesPreviewSub: 'نودهای تجزیه‌شده از ورودی را می‌توان قبل از خروجی جایگزین یا اضافه کرد.',
     advancedSettings: 'تنظیمات پیشرفته',
+    toggleRuleDetails: 'باز/بسته کردن فهرست قوانین',
     includeAutoSelectTip: 'تولید گروه‌های انتخاب خودکار url-test / urltest',
     // UpdateChecker
     newVersionAvailable: 'نسخه جدید موجود است',
@@ -845,6 +848,7 @@ export const translations = {
     nodesPreviewTitle: 'Предпросмотр узлов',
     nodesPreviewSub: 'Разобранные из ввода узлы можно заменить или добавить перед экспортом.',
     advancedSettings: 'Расширенные настройки',
+    toggleRuleDetails: 'Показать/скрыть список правил',
     includeAutoSelectTip: 'Создавать группы автотеста url-test / urltest',
     // UpdateChecker
     newVersionAvailable: 'Доступна новая версия',

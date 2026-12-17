@@ -284,11 +284,20 @@ export const Layout = (props) => {
           .switch input:focus-visible + .track { outline: 2px solid var(--focus); outline-offset: 3px; }
 
           /* Settings tabs */
+          .tabs-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 23px; }
           .tabs {
             display: inline-flex; align-self: flex-start; gap: 3px; max-width: 100%;
-            margin-top: 23px; padding: 4px; border: 1px solid var(--line);
+            margin-top: 0; padding: 4px; border: 1px solid var(--line);
             border-radius: 11px; background: var(--field);
           }
+          .rules-toggle {
+            width: 36px; height: 36px; flex: none; display: grid; place-items: center;
+            border: 1px solid var(--line); border-radius: 10px; background: var(--panel);
+            color: var(--muted); cursor: pointer; transition: color .16s, border-color .16s, background .16s;
+          }
+          .rules-toggle:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+          .rules-toggle svg { width: 16px; height: 16px; transition: transform .18s; }
+          .rules-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
           .tab {
             margin: 0; padding: 8px 13px; border: 0; border-radius: 8px;
             background: transparent; color: var(--muted); font-size: 11.5px;
@@ -530,8 +539,10 @@ export const Layout = (props) => {
             h1 { font-size: 25px; }
             .page-note { padding: 11px 13px; font-size: 11.5px; }
             .panel-input, .panel-output { padding: 18px 15px; border-radius: 13px; }
-            .tabs { width: 100%; justify-content: space-between; gap: 2px; }
+            .tabs-row { gap: 6px; }
+            .tabs-row .tabs { flex: 1; min-width: 0; width: auto; justify-content: space-between; gap: 2px; }
             .tab { flex: 1; padding: 8px 5px; font-size: 10.5px; }
+            .rules-toggle { width: 34px; height: 34px; }
             .preset-group { gap: 5px; }
             .preset { font-size: 10.5px; }
             .rule-grid { gap: 6px; }

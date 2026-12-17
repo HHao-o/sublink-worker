@@ -194,48 +194,64 @@ export const Form = (props) => {
             ></textarea>
           </div>
 
-          <div class="tabs" role="tablist" aria-label={t('advancedSettings')}>
+          <div class="tabs-row">
+            <div class="tabs" role="tablist" aria-label={t('advancedSettings')}>
+              <button
+                class="tab"
+                type="button"
+                role="tab"
+                id="tab-rules"
+                aria-controls="panel-rules"
+                aria-selected="true"
+                x-bind:aria-selected="activeTab === 'rules'"
+                x-bind:tabindex="activeTab === 'rules' ? 0 : -1"
+                {...{'x-on:click': "activeTab = 'rules'"}}
+                {...{'x-on:keydown.arrow-right.prevent': 'cycleTab(1)', 'x-on:keydown.arrow-left.prevent': 'cycleTab(-1)'}}
+              >
+                {t('ruleSelection')}
+              </button>
+              <button
+                class="tab"
+                type="button"
+                role="tab"
+                id="tab-custom"
+                aria-controls="panel-custom"
+                aria-selected="false"
+                x-bind:aria-selected="activeTab === 'custom'"
+                x-bind:tabindex="activeTab === 'custom' ? 0 : -1"
+                {...{'x-on:click': "activeTab = 'custom'"}}
+                {...{'x-on:keydown.arrow-right.prevent': 'cycleTab(1)', 'x-on:keydown.arrow-left.prevent': 'cycleTab(-1)'}}
+              >
+                {t('customRulesSection')}
+              </button>
+              <button
+                class="tab"
+                type="button"
+                role="tab"
+                id="tab-advanced"
+                aria-controls="panel-advanced"
+                aria-selected="false"
+                x-bind:aria-selected="activeTab === 'advanced'"
+                x-bind:tabindex="activeTab === 'advanced' ? 0 : -1"
+                {...{'x-on:click': "activeTab = 'advanced'"}}
+                {...{'x-on:keydown.arrow-right.prevent': 'cycleTab(1)', 'x-on:keydown.arrow-left.prevent': 'cycleTab(-1)'}}
+              >
+                {t('advancedSettings')}
+              </button>
+            </div>
             <button
-              class="tab"
               type="button"
-              role="tab"
-              id="tab-rules"
-              aria-controls="panel-rules"
-              aria-selected="true"
-              x-bind:aria-selected="activeTab === 'rules'"
-              x-bind:tabindex="activeTab === 'rules' ? 0 : -1"
-              {...{'x-on:click': "activeTab = 'rules'"}}
-              {...{'x-on:keydown.arrow-right.prevent': 'cycleTab(1)', 'x-on:keydown.arrow-left.prevent': 'cycleTab(-1)'}}
+              class="rules-toggle"
+              aria-controls="rules-details"
+              aria-expanded="false"
+              aria-label={t('toggleRuleDetails')}
+              title={t('toggleRuleDetails')}
+              x-bind:aria-expanded="rulesCollapsed ? 'false' : 'true'"
+              {...{'x-on:click': 'toggleRulesCollapsed()'}}
             >
-              {t('ruleSelection')}
-            </button>
-            <button
-              class="tab"
-              type="button"
-              role="tab"
-              id="tab-custom"
-              aria-controls="panel-custom"
-              aria-selected="false"
-              x-bind:aria-selected="activeTab === 'custom'"
-              x-bind:tabindex="activeTab === 'custom' ? 0 : -1"
-              {...{'x-on:click': "activeTab = 'custom'"}}
-              {...{'x-on:keydown.arrow-right.prevent': 'cycleTab(1)', 'x-on:keydown.arrow-left.prevent': 'cycleTab(-1)'}}
-            >
-              {t('customRulesSection')}
-            </button>
-            <button
-              class="tab"
-              type="button"
-              role="tab"
-              id="tab-advanced"
-              aria-controls="panel-advanced"
-              aria-selected="false"
-              x-bind:aria-selected="activeTab === 'advanced'"
-              x-bind:tabindex="activeTab === 'advanced' ? 0 : -1"
-              {...{'x-on:click': "activeTab = 'advanced'"}}
-              {...{'x-on:keydown.arrow-right.prevent': 'cycleTab(1)', 'x-on:keydown.arrow-left.prevent': 'cycleTab(-1)'}}
-            >
-              {t('advancedSettings')}
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m4 6 4 4 4-4" />
+              </svg>
             </button>
           </div>
 
@@ -255,22 +271,24 @@ export const Form = (props) => {
                 </button>
               ))}
             </div>
-            <div class="rule-head">
-              <span class="rule-count" x-text="getRulesCountText()"></span>
-              <span class="preset-note" x-text="getPresetNoteText()"></span>
-            </div>
-            <div class="rule-grid">
-              {UNIFIED_RULES.map((rule) => (
-                <label class="rule" key={rule.name}>
-                  <input
-                    type="checkbox"
-                    value={rule.name}
-                    x-model="selectedRules"
-                    {...{'x-on:change': "selectedPredefinedRule = 'custom'"}}
-                  />
-                  <span>{t(`outboundNames.${rule.name}`)}</span>
-                </label>
-              ))}
+            <div id="rules-details" x-show="!rulesCollapsed" x-cloak>
+              <div class="rule-head">
+                <span class="rule-count" x-text="getRulesCountText()"></span>
+                <span class="preset-note" x-text="getPresetNoteText()"></span>
+              </div>
+              <div class="rule-grid">
+                {UNIFIED_RULES.map((rule) => (
+                  <label class="rule" key={rule.name}>
+                    <input
+                      type="checkbox"
+                      value={rule.name}
+                      x-model="selectedRules"
+                      {...{'x-on:change': "selectedPredefinedRule = 'custom'"}}
+                    />
+                    <span>{t(`outboundNames.${rule.name}`)}</span>
+                  </label>
+                ))}
+              </div>
             </div>
           </div>
 

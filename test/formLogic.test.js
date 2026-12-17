@@ -39,8 +39,11 @@ describe('formLogic toString fix', () => {
     const result = fn(fakeWindow);
     const data = result.formData();
     expect(data.selectedPredefinedRule).toBe('minimal');
+    expect(data.rulesCollapsed).toBe(true);
     data.applyPredefinedRule();
     expect(data.selectedRules).toEqual(['minimal-rule']);
+    data.toggleRulesCollapsed();
+    expect(data.rulesCollapsed).toBe(false);
   });
 
   it('keeps the chain parameter in the query string shared by all four links', () => {
