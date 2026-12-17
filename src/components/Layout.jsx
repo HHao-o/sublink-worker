@@ -148,14 +148,13 @@ export const Layout = (props) => {
             gap: 20px; height: 68px;
           }
           .brand {
-            display: inline-flex; align-items: center; gap: 11px;
+            display: inline-flex; align-items: center; gap: 8px;
             color: var(--ink); text-decoration: none; min-width: 0;
           }
-          .brand svg { width: 31px; height: 31px; display: block; flex: none; }
           .brand-word { font-size: 15px; font-weight: 700; letter-spacing: -.035em; white-space: nowrap; }
           .brand-word b { font-weight: 500; color: var(--muted); }
           .brand-tag {
-            margin-left: 5px; padding: 4px 9px;
+            padding: 4px 9px;
             border: 1px solid var(--line); border-radius: 999px;
             background: var(--panel-2); color: var(--muted);
             font-family: var(--mono); font-size: 9.5px; letter-spacing: .04em; white-space: nowrap;
@@ -528,8 +527,7 @@ export const Layout = (props) => {
           @media (max-width: 560px) {
             .shell { padding-left: 14px; padding-right: 14px; }
             .header-inner { height: 60px; gap: 8px; }
-            .brand { gap: 8px; }
-            .brand svg { width: 28px; height: 28px; }
+            .brand { gap: 6px; }
             .brand-word { font-size: 13.5px; }
             .nav-link { font-size: 11px; padding: 6px 5px; }
             .nav-sep { margin: 0 2px; }

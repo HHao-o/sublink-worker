@@ -19,14 +19,6 @@ export const Navbar = ({ t, lang, switchLang, switchHref }) => {
         <header class="site-header">
             <div class="shell header-inner">
                 <a class="brand" href="/" aria-label={`${APP_NAME} 首页`}>
-                    <svg viewBox="0 0 28 28" fill="none" aria-hidden="true">
-                        <rect x="1" y="1" width="26" height="26" rx="5" fill="#17233D" stroke="rgba(255,255,255,0.09)" />
-                        <path d="M7 9h6c2.1 0 2.7 1.2 4.1 2.8L20 14.5" stroke="#929CFF" stroke-width="2" stroke-linecap="round" />
-                        <path d="M7 19h5.4c2.1 0 2.9-1.1 4.3-2.7L20 14.5" stroke="#55C7B3" stroke-width="2" stroke-linecap="round" />
-                        <circle cx="7" cy="9" r="2.1" fill="#929CFF" />
-                        <circle cx="7" cy="19" r="2.1" fill="#55C7B3" />
-                        <circle cx="20" cy="14.5" r="2.1" fill="#F1F4FF" />
-                    </svg>
                     <span class="brand-word">{brandFirst} <b>{brandRest.join(' ')}</b></span>
                     <span class="brand-tag">{t('brandTag')}</span>
                 </a>
