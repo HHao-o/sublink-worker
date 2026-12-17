@@ -55,7 +55,12 @@ export const Form = (props) => {
     rulesEnabled: t('rulesEnabled'),
     ruleUnit: t('ruleUnit'),
     waitingInput: t('waitingInput'),
-    linesUnit: t('lineUnit')
+    linesUnit: t('lineUnit'),
+    otherGroup: t('otherGroup'),
+    filterNodes: t('filterNodes'),
+    filterByCountry: t('filterByCountry'),
+    allNodes: t('allNodes'),
+    clearFilter: t('clearFilter')
   };
 
   const scriptContent = `
@@ -557,7 +562,21 @@ export const Form = (props) => {
             >
               <span x-text={`continuing ? ${JSON.stringify(t('processing'))} : ${JSON.stringify(t('continueWithCurrentLink'))}`}>{t('continueWithCurrentLink')}</span>
             </button>
-            <span class="meta"><span x-text="parsedNodes?.length || 0"></span> NODES</span>
+            <span class="meta"><span x-text="getNodeCountLabel()"></span> NODES</span>
+            <button
+              type="button"
+              class="btn-outline filter-btn"
+              x-show="canFilterNodes()"
+              x-cloak
+              x-bind:class="{'active': isNodeFilterActive()}"
+              x-bind:aria-expanded="nodeFilterOpen ? 'true' : 'false'"
+              aria-controls="node-filter-panel"
+              {...{'x-on:click': 'toggleNodeFilterPanel()'}}
+            >
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3h11L9.5 7.6v4.2l-3 1.6V7.6L2.5 3Z" /></svg>
+              <span>{t('filterNodes')}</span>
+              <span class="filter-current" x-show="isNodeFilterActive()" x-cloak>· <span x-text="getActiveNodeFilterLabel()"></span></span>
+            </button>
             <button
               type="button"
               class="select-all-btn"
@@ -574,6 +593,43 @@ export const Form = (props) => {
               <span>{t('selectAllNodes')}</span>
             </button>
             <button type="button" class="btn-outline" {...{'x-on:click': 'startAddNode()'}}>+ {t('addNode')}</button>
+          </div>
+        </div>
+
+        <div class="filter-panel" id="node-filter-panel" x-show="nodeFilterOpen && canFilterNodes()" x-cloak>
+          <div class="filter-panel-head">
+            <span>{t('filterByCountry')}</span>
+            <button
+              type="button"
+              class="text-btn"
+              x-show="isNodeFilterActive()"
+              x-cloak
+              {...{'x-on:click': 'clearNodeFilter()'}}
+            >
+              {t('clearFilter')}
+            </button>
+          </div>
+          <div class="filter-options" role="group" aria-label={t('filterByCountry')}>
+            <button
+              type="button"
+              class="filter-option"
+              x-bind:class="{'active': !isNodeFilterActive()}"
+              {...{'x-on:click': "setNodeCountryFilter('')"}}
+            >
+              <span>{t('allNodes')}</span>
+              <span class="filter-count" x-text="parsedNodes?.length || 0"></span>
+            </button>
+            <template x-for="group in nodeCountryGroups" x-bind:key="group.key">
+              <button
+                type="button"
+                class="filter-option"
+                x-bind:class="{'active': nodeCountryFilter === group.key}"
+                {...{'x-on:click': 'setNodeCountryFilter(group.key)'}}
+              >
+                <span x-text="group.label"></span>
+                <span class="filter-count" x-text="group.count"></span>
+              </button>
+            </template>
           </div>
         </div>
 
@@ -606,6 +662,7 @@ export const Form = (props) => {
             <div
               class="node-row"
               role="listitem"
+              x-show="isNodeVisible(index)"
               x-bind:class="{'selected': isNodeSelected(index)}"
               {...{'x-on:click': 'toggleNodeSelection(index, $event)'}}
             >

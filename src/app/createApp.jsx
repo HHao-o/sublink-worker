@@ -11,7 +11,7 @@ import { SingboxConfigBuilder } from '../builders/SingboxConfigBuilder.js';
 import { ClashConfigBuilder } from '../builders/ClashConfigBuilder.js';
 import { SurgeConfigBuilder } from '../builders/SurgeConfigBuilder.js';
 import { createTranslator, resolveLanguage } from '../i18n/index.js';
-import { encodeBase64, tryDecodeSubscriptionLines, isUnsafeKey, parseNodeSelection } from '../utils.js';
+import { encodeBase64, tryDecodeSubscriptionLines, isUnsafeKey, parseNodeSelection, parseCountryFromNodeName } from '../utils.js';
 import { ShortLinkService } from '../services/shortLinkService.js';
 import { OverrideService } from '../services/overrideService.js';
 import { ConfigStorageService } from '../services/configStorageService.js';
@@ -305,9 +305,18 @@ export function createApp(bindings = {}) {
             // Front/back only means something in chain mode; outside it every
             // node is just a node, so leave role empty and the UI hides the tag.
             const chainMode = typeof chain === 'string' && chain.trim() !== '';
+            const countries = {};
             const summarize = (items, role, source) => items
                 .filter(item => item?.tag)
                 .map(item => {
+                    const country = parseCountryFromNodeName(item.tag);
+                    if (country && !countries[country.code]) {
+                        countries[country.code] = {
+                            name: country.name,
+                            zhName: country.zhName,
+                            emoji: country.emoji
+                        };
+                    }
                     const summary = {
                         tag: item.tag,
                         type: item.type,
@@ -316,7 +325,8 @@ export function createApp(bindings = {}) {
                         udp: item.udp === true,
                         role: chainMode ? role : null,
                         line: lineIndexFor(source, item.tag),
-                        extra: role === 'back' && extraTags.has(item.tag)
+                        extra: role === 'back' && extraTags.has(item.tag),
+                        country: country ? country.code : null
                     };
                     if (includeRaw) {
                         const raw = builder.rawLinks.get(item);
@@ -331,7 +341,8 @@ export function createApp(bindings = {}) {
                 proxies: [
                     ...summarize(frontItems, 'front', chain),
                     ...summarize(backItems, 'back', config)
-                ]
+                ],
+                countries
             });
         } catch (error) {
             return handleError(c, error, runtime.logger);

@@ -441,13 +441,24 @@ export const Layout = (props) => {
           .btn-outline { height: 34px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--muted); font-size: 11px; font-weight: 650; cursor: pointer; transition: color .16s, border-color .16s, background .16s; }
           .btn-outline:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
           .btn-outline:disabled { opacity: .5; cursor: not-allowed; }
+          .filter-btn svg { width: 14px; height: 14px; flex: none; }
+          .filter-btn.active { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+          .filter-current { color: var(--accent); font-weight: 650; white-space: nowrap; }
           .select-all-btn { height: 34px; padding: 0 11px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--muted); font-size: 11px; font-weight: 650; cursor: pointer; transition: color .16s, border-color .16s, background .16s; }
-          .select-all-btn:hover { color: #1E4A0A; border-color: #6ED400; background: #DBFF8A; }
-          .select-all-btn.checked { color: #12280A; border-color: #62C800; background: #C8FF4D; }
+          .select-all-btn:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+          .select-all-btn.checked { color: var(--ink); border-color: var(--line-strong); background: var(--panel); }
+          .select-all-btn.checked:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
           .select-all-box { width: 14px; height: 14px; display: grid; place-items: center; flex: none; border: 1.5px solid var(--line-strong); border-radius: 4px; background: var(--panel); color: transparent; transition: border-color .16s, background .16s, color .16s; }
-          .select-all-btn:hover .select-all-box { border-color: #4FB500; }
-          .select-all-btn.checked .select-all-box { border-color: #10240A; background: #10240A; color: #C8FF4D; }
+          .select-all-btn:hover .select-all-box { border-color: var(--accent); }
+          .select-all-btn.checked .select-all-box { border-color: var(--accent); background: var(--accent); color: var(--accent-fg); }
           .select-all-box svg { width: 10px; height: 10px; display: block; }
+          .filter-panel { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel-2); }
+          .filter-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 11px; font-weight: 650; }
+          .filter-options { display: flex; flex-wrap: wrap; gap: 7px; max-height: 220px; overflow-y: auto; padding-right: 2px; }
+          .filter-option { height: 30px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--muted); font-size: 11px; font-weight: 600; cursor: pointer; transition: color .16s, border-color .16s, background .16s; }
+          .filter-option:hover, .filter-option.active { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+          .filter-count { padding: 1px 5px; border-radius: 5px; background: var(--field); color: var(--faint); font-family: var(--mono); font-size: 9px; line-height: 1.5; }
+          .filter-option.active .filter-count { background: var(--panel); color: var(--accent); }
           .add-node-panel { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel-2); }
           .add-node-panel .input { background: var(--panel); }
           .add-node-panel .adv-actions { margin-top: 0; }

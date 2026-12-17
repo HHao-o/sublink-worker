@@ -141,6 +141,11 @@ export const formLogicFn = (t) => {
             rawOpenIndex: null,
             selectedNodes: new Set(),
             selectedNodeCount: 0,
+            selectedGroupCounts: {},
+            nodeFilterOpen: false,
+            nodeCountryFilter: '',
+            nodeCountryGroups: [],
+            nodeCountryMeta: {},
 
             init() {
                 // Load translations
@@ -198,6 +203,7 @@ export const formLogicFn = (t) => {
                 this.$watch('input', val => {
                     localStorage.setItem('inputTextarea', val);
                     this.resetNodeSelection();
+                    this.resetNodeFilters();
                     this.handleInputChange(val);
                 });
                 this.$watch('showAdvanced', val => localStorage.setItem('advancedToggle', val));
@@ -219,10 +225,12 @@ export const formLogicFn = (t) => {
                 this.$watch('chainMode', val => {
                     localStorage.setItem('chainMode', val);
                     this.resetNodeSelection();
+                    this.resetNodeFilters();
                 });
                 this.$watch('chainInput', val => {
                     localStorage.setItem('chainInput', val);
                     this.resetNodeSelection();
+                    this.resetNodeFilters();
                 });
                 this.$watch('accordionSections', val => localStorage.setItem('accordionSections', JSON.stringify(val)), { deep: true });
             },
@@ -273,6 +281,99 @@ export const formLogicFn = (t) => {
             resetNodeSelection() {
                 this.selectedNodes = new Set();
                 this.selectedNodeCount = 0;
+                this.selectedGroupCounts = {};
+            },
+
+            resetNodeFilters() {
+                this.nodeFilterOpen = false;
+                this.nodeCountryFilter = '';
+                this.nodeCountryGroups = [];
+                this.nodeCountryMeta = {};
+            },
+
+            getNodeGroupKey(index) {
+                const code = this.parsedNodes?.[index]?.country;
+                return typeof code === 'string' && code ? code : '__other__';
+            },
+
+            buildNodeCountryGroups() {
+                const nodes = this.parsedNodes || [];
+                const metaMap = this.nodeCountryMeta && typeof this.nodeCountryMeta === 'object'
+                    ? this.nodeCountryMeta
+                    : {};
+                const counts = new Map();
+                let otherCount = 0;
+                for (const node of nodes) {
+                    const code = typeof node?.country === 'string' && node.country ? node.country : null;
+                    if (code) {
+                        counts.set(code, (counts.get(code) || 0) + 1);
+                    } else {
+                        otherCount += 1;
+                    }
+                }
+                const lang = typeof window.APP_LANG === 'string' ? window.APP_LANG.toLowerCase() : 'zh-cn';
+                const useChinese = lang.startsWith('zh');
+                const groups = Array.from(counts.entries()).map(([code, count]) => {
+                    const meta = metaMap[code] || {};
+                    const name = (useChinese ? (meta.zhName || meta.name) : (meta.name || meta.zhName)) || code;
+                    const emoji = typeof meta.emoji === 'string' ? meta.emoji : '';
+                    return { key: code, label: `${emoji} ${name}`.trim(), count };
+                }).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+                if (otherCount > 0) {
+                    groups.push({
+                        key: '__other__',
+                        label: window.APP_TRANSLATIONS?.otherGroup || '其他',
+                        count: otherCount
+                    });
+                }
+                this.nodeCountryGroups = groups;
+            },
+
+            canFilterNodes() {
+                return (this.parsedNodes?.length || 0) > 1;
+            },
+
+            toggleNodeFilterPanel() {
+                if (!this.canFilterNodes()) return;
+                this.nodeFilterOpen = !this.nodeFilterOpen;
+            },
+
+            setNodeCountryFilter(key) {
+                this.nodeCountryFilter = typeof key === 'string' ? key : '';
+                this.rawOpenIndex = null;
+            },
+
+            clearNodeFilter() {
+                this.nodeCountryFilter = '';
+                this.rawOpenIndex = null;
+            },
+
+            isNodeFilterActive() {
+                return this.nodeCountryFilter !== '';
+            },
+
+            getVisibleNodeCount() {
+                const total = this.parsedNodes?.length || 0;
+                if (!this.nodeCountryFilter) return total;
+                const group = (this.nodeCountryGroups || []).find(item => item.key === this.nodeCountryFilter);
+                return group ? group.count : 0;
+            },
+
+            getNodeCountLabel() {
+                const total = this.parsedNodes?.length || 0;
+                if (!this.nodeCountryFilter) return String(total);
+                return `${this.getVisibleNodeCount()} / ${total}`;
+            },
+
+            getActiveNodeFilterLabel() {
+                if (!this.nodeCountryFilter) return '';
+                const group = (this.nodeCountryGroups || []).find(item => item.key === this.nodeCountryFilter);
+                return group ? group.label : '';
+            },
+
+            isNodeVisible(index) {
+                if (!this.nodeCountryFilter) return true;
+                return this.getNodeGroupKey(index) === this.nodeCountryFilter;
             },
 
             isNodeSelected(index) {
@@ -285,7 +386,12 @@ export const formLogicFn = (t) => {
 
             allNodesSelected() {
                 const total = this.parsedNodes?.length || 0;
-                return total > 1 && this.selectedNodeCount === total;
+                if (total <= 1) return false;
+                if (!this.nodeCountryFilter) {
+                    return this.selectedNodeCount >= total;
+                }
+                const visible = this.getVisibleNodeCount();
+                return visible > 0 && (this.selectedGroupCounts?.[this.nodeCountryFilter] || 0) >= visible;
             },
 
             toggleNodeSelection(index, event) {
@@ -299,27 +405,67 @@ export const formLogicFn = (t) => {
                 if (!(this.selectedNodes instanceof Set)) {
                     this.selectedNodes = new Set();
                 }
+                const groupKey = this.getNodeGroupKey(index);
+                const groupCounts = { ...(this.selectedGroupCounts || {}) };
                 if (this.selectedNodes.has(index)) {
                     this.selectedNodes.delete(index);
+                    const nextCount = (groupCounts[groupKey] || 1) - 1;
+                    if (nextCount > 0) {
+                        groupCounts[groupKey] = nextCount;
+                    } else {
+                        delete groupCounts[groupKey];
+                    }
                 } else {
                     this.selectedNodes.add(index);
+                    groupCounts[groupKey] = (groupCounts[groupKey] || 0) + 1;
                 }
+                this.selectedGroupCounts = groupCounts;
                 this.selectedNodeCount = this.selectedNodes.size;
             },
 
             toggleSelectAllNodes() {
                 const total = this.parsedNodes?.length || 0;
                 if (total <= 1) return;
-                if (this.selectedNodeCount >= total) {
-                    this.resetNodeSelection();
+                if (!this.nodeCountryFilter) {
+                    if (this.selectedNodeCount >= total) {
+                        this.resetNodeSelection();
+                        return;
+                    }
+                    const next = new Set();
+                    const counts = {};
+                    for (let index = 0; index < total; index += 1) {
+                        next.add(index);
+                        const key = this.getNodeGroupKey(index);
+                        counts[key] = (counts[key] || 0) + 1;
+                    }
+                    this.selectedNodes = next;
+                    this.selectedGroupCounts = counts;
+                    this.selectedNodeCount = total;
                     return;
                 }
-                const next = new Set();
-                for (let index = 0; index < total; index += 1) {
-                    next.add(index);
+                const filterKey = this.nodeCountryFilter;
+                const next = new Set(this.selectedNodes instanceof Set ? this.selectedNodes : []);
+                const counts = { ...(this.selectedGroupCounts || {}) };
+                if (this.allNodesSelected()) {
+                    for (let index = 0; index < total; index += 1) {
+                        if (this.getNodeGroupKey(index) === filterKey) {
+                            next.delete(index);
+                        }
+                    }
+                    delete counts[filterKey];
+                } else {
+                    let added = 0;
+                    for (let index = 0; index < total; index += 1) {
+                        if (this.getNodeGroupKey(index) === filterKey && !next.has(index)) {
+                            next.add(index);
+                            added += 1;
+                        }
+                    }
+                    counts[filterKey] = (counts[filterKey] || 0) + added;
                 }
                 this.selectedNodes = next;
-                this.selectedNodeCount = total;
+                this.selectedGroupCounts = counts;
+                this.selectedNodeCount = next.size;
             },
 
             buildNodeSelectionParam() {
@@ -583,6 +729,7 @@ export const formLogicFn = (t) => {
                     this.chainInput = '';
                     this.parsedNodes = null;
                     this.resetNodeSelection();
+                    this.resetNodeFilters();
                     this.overrides = {};
                     this.overridesBaseId = '';
                     this.overridesDirty = false;
@@ -903,8 +1050,14 @@ export const formLogicFn = (t) => {
                     }
                     const data = await res.json();
                     this.parsedNodes = Array.isArray(data?.proxies) ? data.proxies : [];
+                    this.nodeCountryMeta = data?.countries && typeof data.countries === 'object' && !Array.isArray(data.countries)
+                        ? data.countries
+                        : {};
+                    this.nodeCountryFilter = '';
+                    this.nodeFilterOpen = false;
                     this.rawOpenIndex = null;
                     this.resetNodeSelection();
+                    this.buildNodeCountryGroups();
                     this.$nextTick(() => {
                         const section = document.getElementById('node-preview');
                         if (section) {
