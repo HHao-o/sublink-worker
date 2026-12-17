@@ -46,6 +46,13 @@ export class SurgeConfigBuilder extends BaseConfigBuilder {
         return proxy.split('=')[0].trim();
     }
 
+    ensureProxyGroups() {
+        if (!Array.isArray(this.config['proxy-groups'])) {
+            this.config['proxy-groups'] = [];
+        }
+        return this.config['proxy-groups'];
+    }
+
     convertProxy(proxy) {
         let surgeProxy;
         switch (proxy.type) {
@@ -253,10 +260,10 @@ export class SurgeConfigBuilder extends BaseConfigBuilder {
 
     addAutoSelectGroup(proxyList) {
         if (!this.includeAutoSelect) return;
-        this.config['proxy-groups'] = this.config['proxy-groups'] || [];
+        const groups = this.ensureProxyGroups();
         const name = this.t('outboundNames.Auto Select');
         if (this.hasProxyGroup(name)) return;
-        this.config['proxy-groups'].push(
+        groups.push(
             this.createProxyGroup(
                 name,
                 'url-test',
@@ -269,7 +276,7 @@ export class SurgeConfigBuilder extends BaseConfigBuilder {
     addNodeSelectGroup(proxyList) {
         const options = this.buildNodeSelectOptions(proxyList);
         if (this.hasProxyGroup(this.t('outboundNames.Node Select'))) return;
-        this.config['proxy-groups'].push(
+        this.ensureProxyGroups().push(
             this.createProxyGroup(this.t('outboundNames.Node Select'), 'select', options)
         );
     }
@@ -286,7 +293,7 @@ export class SurgeConfigBuilder extends BaseConfigBuilder {
                 if (DIRECT_DEFAULT_RULES.has(outbound)) {
                     options = ['DIRECT', ...options.filter(p => p !== 'DIRECT')];
                 }
-                this.config['proxy-groups'].push(
+                this.ensureProxyGroups().push(
                     this.createProxyGroup(name, 'select', options)
                 );
             }
@@ -303,7 +310,7 @@ export class SurgeConfigBuilder extends BaseConfigBuilder {
                     manualGroupName: this.manualGroupName,
                     includeAutoSelect: this.includeAutoSelect
                 });
-                this.config['proxy-groups'].push(
+                this.ensureProxyGroups().push(
                     this.createProxyGroup(rule.name, 'select', options)
                 );
             });
@@ -313,7 +320,7 @@ export class SurgeConfigBuilder extends BaseConfigBuilder {
     addFallBackGroup(proxyList) {
         const options = this.buildAggregatedOptions(proxyList);
         if (this.hasProxyGroup(this.t('outboundNames.Fall Back'))) return;
-        this.config['proxy-groups'].push(
+        this.ensureProxyGroups().push(
             this.createProxyGroup(this.t('outboundNames.Fall Back'), 'select', options)
         );
     }
@@ -323,8 +330,9 @@ export class SurgeConfigBuilder extends BaseConfigBuilder {
         const countryGroups = groupProxiesByCountry(proxies, {
             getName: proxy => this.getProxyName(proxy)
         });
+        const groups = this.ensureProxyGroups();
 
-        const existing = new Set((this.config['proxy-groups'] || [])
+        const existing = new Set(groups
             .map(g => this.getGroupName(g)?.trim())
             .filter(Boolean));
 
@@ -333,7 +341,7 @@ export class SurgeConfigBuilder extends BaseConfigBuilder {
         if (manualGroupName) {
             const manualNorm = manualGroupName.trim();
             if (!existing.has(manualNorm)) {
-                this.config['proxy-groups'].push(
+                groups.push(
                     this.createProxyGroup(manualGroupName, 'select', this.sanitizeOptions(manualProxyNames))
                 );
                 existing.add(manualNorm);
@@ -348,14 +356,14 @@ export class SurgeConfigBuilder extends BaseConfigBuilder {
             const groupName = `${emoji} ${name}`;
             countryGroupNames.push(groupName);
             if (!existing.has(groupName.trim())) {
-                this.config['proxy-groups'].push(
+                groups.push(
                     this.createProxyGroup(groupName, 'url-test', proxies, ', url=https://www.gstatic.com/generate_204, interval=300')
                 );
                 existing.add(groupName.trim());
             }
         });
 
-        const nodeSelectGroupIndex = this.config['proxy-groups'].findIndex(g => this.getGroupName(g) === this.t('outboundNames.Node Select'));
+        const nodeSelectGroupIndex = groups.findIndex(g => this.getGroupName(g) === this.t('outboundNames.Node Select'));
         if (nodeSelectGroupIndex > -1) {
             const newOptions = buildNodeSelectMembers({
                 proxyList: [],
@@ -366,7 +374,7 @@ export class SurgeConfigBuilder extends BaseConfigBuilder {
                 includeAutoSelect: this.includeAutoSelect
             });
             const newGroup = this.createProxyGroup(this.t('outboundNames.Node Select'), 'select', newOptions);
-            this.config['proxy-groups'][nodeSelectGroupIndex] = newGroup;
+            groups[nodeSelectGroupIndex] = newGroup;
         }
         this.countryGroupNames = countryGroupNames;
         this.manualGroupName = manualGroupName;

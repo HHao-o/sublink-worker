@@ -27,7 +27,7 @@ describe('node overrides', () => {
         const app = createApp(runtime());
         const id = await storeOverrides(app, { 'node-a': REPLACEMENT });
 
-        expect(id).toMatch(/^ov_[A-Za-z0-9]{8}$/);
+        expect(id).toMatch(/^ov_[A-Za-z0-9]{12}$/);
     });
 
     it('replaces the node in Clash output while keeping its name', async () => {

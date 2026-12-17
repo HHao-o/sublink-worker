@@ -10,12 +10,13 @@ import { SingboxConfigBuilder } from '../builders/SingboxConfigBuilder.js';
 import { ClashConfigBuilder } from '../builders/ClashConfigBuilder.js';
 import { SurgeConfigBuilder } from '../builders/SurgeConfigBuilder.js';
 import { createTranslator, resolveLanguage } from '../i18n/index.js';
-import { encodeBase64, tryDecodeSubscriptionLines } from '../utils.js';
+import { encodeBase64, tryDecodeSubscriptionLines, isUnsafeKey } from '../utils.js';
 import { ShortLinkService } from '../services/shortLinkService.js';
 import { OverrideService } from '../services/overrideService.js';
 import { ConfigStorageService } from '../services/configStorageService.js';
 import { ServiceError, MissingDependencyError } from '../services/errors.js';
 import { normalizeRuntime } from '../runtime/runtimeConfig.js';
+import { safeFetchText } from '../parsers/subscription/safeFetch.js';
 import { PREDEFINED_RULE_SETS, SING_BOX_CONFIG, SING_BOX_CONFIG_V1_11, generateSubconverterConfig } from '../config/index.js';
 
 const DEFAULT_USER_AGENT = 'curl/7.74.0';
@@ -386,7 +387,8 @@ export function createApp(bindings = {}) {
         const finalProxyList = [];
         let subscriptionUserinfo;
         const userAgent = c.req.query('ua') || getRequestHeader(c.req, 'User-Agent') || DEFAULT_USER_AGENT;
-        const headers = { 'User-Agent': userAgent };
+        const headers = new Headers();
+        headers.set('User-Agent', userAgent);
 
         for (const proxy of proxylist) {
             const trimmedProxy = proxy.trim();
@@ -394,12 +396,11 @@ export function createApp(bindings = {}) {
 
             if (trimmedProxy.startsWith('http://') || trimmedProxy.startsWith('https://')) {
                 try {
-                    const response = await fetch(trimmedProxy, { method: 'GET', headers });
+                    const { text, response } = await safeFetchText(trimmedProxy, { headers });
                     const fetchedUserinfo = response.headers.get('subscription-userinfo');
                     if (fetchedUserinfo && subscriptionUserinfo === undefined) {
                         subscriptionUserinfo = fetchedUserinfo;
                     }
-                    const text = await response.text();
                     let processed = tryDecodeSubscriptionLines(text, { decodeUriComponent: true });
                     if (!Array.isArray(processed)) processed = [processed];
                     finalProxyList.push(...processed.filter(item => typeof item === 'string' && item.trim() !== ''));
@@ -438,7 +439,10 @@ export function createApp(bindings = {}) {
                 } catch (_) {
                     // Keep the raw fragment when it is not valid percent-encoding.
                 }
-                return nodeOverrides[tag] || item;
+                const replacement = !isUnsafeKey(tag) && Object.prototype.hasOwnProperty.call(nodeOverrides, tag)
+                    ? nodeOverrides[tag]
+                    : undefined;
+                return replacement || item;
             }).join('\n')
             : finalString;
 

@@ -1,7 +1,35 @@
 import { ProxyParser } from '../parsers/index.js';
-import { createStableProviderName, deepCopy, tryDecodeSubscriptionLines, decodeBase64, splitConcatenatedLinks } from '../utils.js';
+import { createStableProviderName, deepCopy, tryDecodeSubscriptionLines, decodeBase64, splitConcatenatedLinks, isUnsafeKey } from '../utils.js';
 import { createTranslator } from '../i18n/index.js';
 import { generateRules, getOutbounds, PREDEFINED_RULE_SETS } from '../config/index.js';
+
+// Remote subscriptions are untrusted input. Local listeners, control APIs and
+// file-writing providers must stay under the user's own base config, never
+// arrive with a fetched subscription.
+const REMOTE_BLOCKED_OVERRIDE_KEYS = new Set([
+    'external-controller',
+    'external-controller-tls',
+    'external-ui',
+    'external-ui-name',
+    'external-ui-url',
+    'secret',
+    'tun',
+    'allow-lan',
+    'bind-address',
+    'listeners',
+    'port',
+    'socks-port',
+    'mixed-port',
+    'redir-port',
+    'tproxy-port',
+    'http-port',
+    'proxy-providers',
+    'hosts',
+    'inbounds',
+    'experimental',
+    'services',
+    'outbound_providers'
+]);
 
 export class BaseConfigBuilder {
     constructor(inputString, baseConfig, lang, userAgent, groupByCountry = false, includeAutoSelect = true) {
@@ -56,7 +84,9 @@ export class BaseConfigBuilder {
 
         const result = [];
         for (const item of items) {
-            const replacement = item?.tag ? this.nodeOverrides[item.tag] : undefined;
+            const replacement = item?.tag && !isUnsafeKey(item.tag) && Object.prototype.hasOwnProperty.call(this.nodeOverrides, item.tag)
+                ? this.nodeOverrides[item.tag]
+                : undefined;
             if (!replacement) {
                 result.push(item);
                 continue;
@@ -166,7 +196,7 @@ export class BaseConfigBuilder {
                             const result = parseSubscriptionContent(content);
                             if (result && typeof result === 'object' && (result.type === 'yamlConfig' || result.type === 'singboxConfig' || result.type === 'surgeConfig')) {
                                 if (result.config && applyOverrides) {
-                                    this.applyConfigOverrides(result.config);
+                                    this.applyConfigOverrides(result.config, { remote: true });
                                 }
                                 if (Array.isArray(result.proxies)) {
                                     result.proxies.forEach(proxy => {
@@ -299,8 +329,8 @@ export class BaseConfigBuilder {
         return descriptors;
     }
 
-    applyConfigOverrides(overrides) {
-        if (!overrides || typeof overrides !== 'object') {
+    applyConfigOverrides(overrides, { remote = false } = {}) {
+        if (!overrides || typeof overrides !== 'object' || Array.isArray(overrides)) {
             return;
         }
 
@@ -311,7 +341,10 @@ export class BaseConfigBuilder {
         const blacklistedKeys = new Set(['proxies', 'rules', 'rule-providers', 'proxy-groups']);
 
         Object.entries(overrides).forEach(([key, value]) => {
-            if (blacklistedKeys.has(key)) {
+            if (blacklistedKeys.has(key) || isUnsafeKey(key)) {
+                return;
+            }
+            if (remote && REMOTE_BLOCKED_OVERRIDE_KEYS.has(key)) {
                 return;
             }
             if (value === undefined) {
@@ -330,7 +363,7 @@ export class BaseConfigBuilder {
         // Store user proxy-groups for later merge (after system groups are created)
         if (Array.isArray(overrides['proxy-groups'])) {
             this.pendingUserProxyGroups = this.pendingUserProxyGroups || [];
-            this.pendingUserProxyGroups.push(...overrides['proxy-groups']);
+            this.pendingUserProxyGroups.push(...deepCopy(overrides['proxy-groups']));
         }
     }
 
@@ -351,6 +384,7 @@ export class BaseConfigBuilder {
         const mergeableArrayKeys = new Set(['nameserver', 'fallback', 'fake-ip-filter']);
 
         Object.entries(incoming).forEach(([key, value]) => {
+            if (isUnsafeKey(key)) return;
             if (mergeableArrayKeys.has(key) && Array.isArray(value)) {
                 if (Array.isArray(result[key])) {
                     // Merge arrays and deduplicate

@@ -723,7 +723,7 @@ export const translations = {
 };
 
 export function resolveLanguage(lang) {
-  if (translations[lang]) {
+  if (typeof lang === 'string' && Object.prototype.hasOwnProperty.call(translations, lang)) {
     return lang;
   } else if (checkStartsWith(lang, 'en')) {
     return 'en-US';

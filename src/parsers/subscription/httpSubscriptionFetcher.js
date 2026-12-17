@@ -1,5 +1,6 @@
 import { decodeBase64 } from '../../utils.js';
 import { parseSubscriptionContent } from './subscriptionContentParser.js';
+import { safeFetchText } from './safeFetch.js';
 
 const SUBSCRIPTION_URI_PATTERN = /^(ss|vmess|vless|hysteria|hysteria2|hy2|trojan|tuic|anytls|socks|socks5|socks4|socks5\+tls|http|https):\/\//i;
 
@@ -135,14 +136,7 @@ export async function fetchSubscription(url, userAgent) {
         if (userAgent) {
             headers.set('User-Agent', userAgent);
         }
-        const response = await fetch(url, {
-            method: 'GET',
-            headers: headers
-        });
-        if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        const text = await response.text();
+        const { text } = await safeFetchText(url, { headers });
         const decodedText = decodeContent(text);
 
         return parseSubscriptionContent(decodedText);
@@ -164,14 +158,7 @@ export async function fetchSubscriptionWithFormat(url, userAgent) {
         if (userAgent) {
             headers.set('User-Agent', userAgent);
         }
-        const response = await fetch(url, {
-            method: 'GET',
-            headers: headers
-        });
-        if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        const text = await response.text();
+        const { text, response } = await safeFetchText(url, { headers });
         const content = decodeContent(text);
         const format = detectFormat(content);
 
