@@ -1,6 +1,7 @@
 /** @jsxRuntime automatic */
 /** @jsxImportSource hono/jsx */
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { Layout } from '../components/Layout.jsx';
 import { Navbar } from '../components/Navbar.jsx';
 import { Form } from '../components/Form.jsx';
@@ -20,13 +21,41 @@ import { safeFetchText } from '../parsers/subscription/safeFetch.js';
 import { PREDEFINED_RULE_SETS, SING_BOX_CONFIG, SING_BOX_CONFIG_V1_11, generateSubconverterConfig } from '../config/index.js';
 
 const DEFAULT_USER_AGENT = 'curl/7.74.0';
+const REQUEST_BODY_LIMIT_BYTES = 5 * 1024 * 1024;
+const MAX_CONFIG_LENGTH = 2 * 1024 * 1024;
+const MAX_EXTRA_LENGTH = 1 * 1024 * 1024;
+const MAX_SHORTEN_URL_LENGTH = MAX_CONFIG_LENGTH + 4096;
+const DEFAULT_QUERY_PARAM_LIMIT = 8192;
+const QUERY_PARAM_LIMITS = {
+    config: MAX_CONFIG_LENGTH,
+    chain: MAX_CONFIG_LENGTH,
+    extra: MAX_EXTRA_LENGTH,
+    url: MAX_SHORTEN_URL_LENGTH,
+    customRules: 256 * 1024,
+    selectedRules: 16 * 1024,
+    ua: 512,
+    external_controller: 256,
+    external_ui_download_url: 2048,
+    configId: 128,
+    overridesId: 128,
+    shortCode: 64,
+    lang: 32
+};
+
+function isTooLong(value, max) {
+    return typeof value === 'string' && value.length > max;
+}
 
 export function createApp(bindings = {}) {
     const runtime = normalizeRuntime(bindings);
+    const shortLinkTtlSeconds = runtime.config.shortLinkTtlSeconds;
+    // Overrides are created before the short link that points at them, so
+    // they must outlive it when short-link expiry is enabled.
+    const overrideTtlSeconds = shortLinkTtlSeconds ? Math.max(shortLinkTtlSeconds * 2, 60) : null;
     const services = {
-        shortLinks: runtime.kv ? new ShortLinkService(runtime.kv, { shortLinkTtlSeconds: runtime.config.shortLinkTtlSeconds }) : null,
+        shortLinks: runtime.kv ? new ShortLinkService(runtime.kv, { shortLinkTtlSeconds }) : null,
         configStorage: runtime.kv ? new ConfigStorageService(runtime.kv, { configTtlSeconds: runtime.config.configTtlSeconds }) : null,
-        overrides: runtime.kv ? new OverrideService(runtime.kv) : null
+        overrides: runtime.kv ? new OverrideService(runtime.kv, { overrideTtlSeconds }) : null
     };
 
     const app = new Hono();
@@ -50,6 +79,24 @@ export function createApp(bindings = {}) {
             c.header('Cache-Control', 'no-store');
         }
     });
+
+    app.use('*', async (c, next) => {
+        const searchParams = new URL(c.req.url).searchParams;
+        for (const [key, value] of searchParams) {
+            const limit = Object.prototype.hasOwnProperty.call(QUERY_PARAM_LIMITS, key)
+                ? QUERY_PARAM_LIMITS[key]
+                : DEFAULT_QUERY_PARAM_LIMIT;
+            if (value.length > limit) {
+                return c.text(`${key} parameter is too long`, 414);
+            }
+        }
+        await next();
+    });
+
+    app.use('*', bodyLimit({
+        maxSize: REQUEST_BODY_LIMIT_BYTES,
+        onError: (c) => c.text('Payload Too Large', 413)
+    }));
 
     app.get('/', (c) => {
         const t = c.get('t');
@@ -198,7 +245,16 @@ export function createApp(bindings = {}) {
             if (!config) {
                 return c.text('Missing config parameter', 400);
             }
+            if (isTooLong(config, MAX_CONFIG_LENGTH)) {
+                return c.text('config is too long', 413);
+            }
             const chain = body?.chain;
+            if (isTooLong(chain, MAX_CONFIG_LENGTH)) {
+                return c.text('chain is too long', 413);
+            }
+            if (isTooLong(body?.extra, MAX_EXTRA_LENGTH)) {
+                return c.text('extra is too long', 413);
+            }
             const ua = body?.ua || getRequestHeader(c.req, 'User-Agent') || DEFAULT_USER_AGENT;
             const lang = c.get('lang');
 
@@ -472,6 +528,9 @@ export function createApp(bindings = {}) {
             const { url, shortCode } = await readParams(c);
             if (!url) {
                 return c.text('Missing URL parameter', 400);
+            }
+            if (isTooLong(url, MAX_SHORTEN_URL_LENGTH)) {
+                return c.text('URL parameter is too long', 414);
             }
             let parsedUrl;
             try {

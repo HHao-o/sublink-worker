@@ -7,6 +7,7 @@ const CONFIG_ID_RANDOM_LENGTH = 12;
 const CONFIG_TYPES = new Set(['singbox', 'clash', 'surge']);
 // Existing IDs are `${type}_` plus 8 base62 chars; new IDs use 12.
 const CONFIG_ID_PATTERN = /^(?:singbox|clash|surge)_[A-Za-z0-9]{8,32}$/;
+const MAX_CONFIG_CONTENT_LENGTH = 2 * 1024 * 1024;
 
 export class ConfigStorageService {
     constructor(kv, options = {}) {
@@ -52,6 +53,9 @@ export class ConfigStorageService {
         const kv = this.ensureKv();
         const configId = `${type}_${generateWebPath(CONFIG_ID_RANDOM_LENGTH)}`;
         const configString = this.serializeConfig(type, content);
+        if (typeof configString === 'string' && configString.length > MAX_CONFIG_CONTENT_LENGTH) {
+            throw new InvalidPayloadError('Config content is too large');
+        }
 
         // Validate string is JSON before storing
         try {

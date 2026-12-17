@@ -7,6 +7,7 @@ const SHORT_LINK_KEY_PREFIX = 'sl_';
 const LEGACY_SHORT_CODE_MAX_LENGTH = 128;
 // Printable, non-whitespace characters that are safe as a single URL segment.
 const SHORT_CODE_PATTERN = /^[^\x00-\x1F\x7F/?#\s]{1,64}$/;
+const MAX_STORED_QUERY_LENGTH = 2 * 1024 * 1024;
 
 export class ShortLinkService {
     constructor(kv, options = {}) {
@@ -36,6 +37,9 @@ export class ShortLinkService {
     }
 
     async createShortLink(queryString, providedCode) {
+        if (typeof queryString === 'string' && queryString.length > MAX_STORED_QUERY_LENGTH) {
+            throw new InvalidPayloadError('Short link query is too long');
+        }
         const kv = this.ensureKv();
         const shortCode = this.normalizeShortCode(providedCode);
         const ttl = this.options.shortLinkTtlSeconds;

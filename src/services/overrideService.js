@@ -5,6 +5,9 @@ const OVERRIDE_KEY_PREFIX = 'ovmap_';
 const OVERRIDE_ID_RANDOM_LENGTH = 12;
 // Existing IDs are `ov_` plus 8 base62 chars; new IDs use 12.
 const OVERRIDE_ID_PATTERN = /^ov_[A-Za-z0-9]{8,32}$/;
+const MAX_OVERRIDE_ENTRIES = 2000;
+const MAX_OVERRIDE_URI_LENGTH = 8192;
+const MAX_OVERRIDE_TABLE_BYTES = 2 * 1024 * 1024;
 
 // Node overrides are replacements keyed by node name, applied after a
 // subscription is parsed. They live in KV because the same table has to be
@@ -38,16 +41,28 @@ export class OverrideService {
             if (uri === null) {
                 delete current[tag];
             } else if (typeof uri === 'string' && uri.trim() !== '') {
+                if (uri.length > MAX_OVERRIDE_URI_LENGTH) {
+                    throw new InvalidPayloadError('Override URI is too long');
+                }
                 current[tag] = uri;
             }
         }
         if (Object.keys(current).length === 0) {
             throw new InvalidPayloadError('Overrides must contain at least one node');
         }
+        if (Object.keys(current).length > MAX_OVERRIDE_ENTRIES) {
+            throw new InvalidPayloadError('Too many overrides');
+        }
 
         const id = `ov_${generateWebPath(OVERRIDE_ID_RANDOM_LENGTH)}`;
-        // No expiry: a short link pointing at this id must keep working.
-        await kv.put(this.formatKey(id), JSON.stringify(current));
+        const serialized = JSON.stringify(current);
+        if (serialized.length > MAX_OVERRIDE_TABLE_BYTES) {
+            throw new InvalidPayloadError('Override table is too large');
+        }
+        const ttl = this.options.overrideTtlSeconds;
+        const putOptions = ttl ? { expirationTtl: ttl } : undefined;
+        // No expiry unless configured: a short link pointing at this id must keep working.
+        await kv.put(this.formatKey(id), serialized, putOptions);
         return id;
     }
 

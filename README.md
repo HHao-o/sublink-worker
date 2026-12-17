@@ -54,6 +54,8 @@ The build command installs the dependencies required by Pages Functions. A blank
 
 To enable short links and saved base configurations, [bind your existing KV namespace](https://developers.cloudflare.com/pages/functions/bindings/#kv-namespaces) as `SUBLINK_KV` in the Pages project settings, then redeploy. Reuse the same namespace to keep existing short codes and configuration IDs.
 
+Optional KV expiry can be enabled with Pages environment variables: set `SHORT_LINK_TTL_SECONDS` to expire new short links, and `CONFIG_TTL_SECONDS` to override the default 30-day base-config expiry. When `SHORT_LINK_TTL_SECONDS` is set, override tables expire at twice that TTL so they outlive the short links that reference them. Leaving them unset keeps short links permanent.
+
 For local development, run `npx wrangler pages dev public --kv SUBLINK_KV`.
 
 ## ✨ Features
