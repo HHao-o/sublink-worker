@@ -33,6 +33,16 @@ describe('formLogic toString fix', () => {
     expect(data.showAdvanced).toBe(false);
   });
 
+  it('defaults the rule preset selector to minimal', () => {
+    const fakeWindow = { APP_TRANSLATIONS: {}, PREDEFINED_RULE_SETS: { minimal: ['minimal-rule'] } };
+    const fn = new Function('window', '(' + formLogicFn.toString() + ')(); return window;');
+    const result = fn(fakeWindow);
+    const data = result.formData();
+    expect(data.selectedPredefinedRule).toBe('minimal');
+    data.applyPredefinedRule();
+    expect(data.selectedRules).toEqual(['minimal-rule']);
+  });
+
   it('keeps the chain parameter in the query string shared by all four links', () => {
     const src = formLogicFn.toString();
 
