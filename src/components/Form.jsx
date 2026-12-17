@@ -575,15 +575,8 @@ export const Form = (props) => {
                 <span class="node-name truncate" x-text="node.tag"></span>
                 <span class="proto" x-text="node.type"></span>
               </div>
-              <span class="node-addr" x-text="node.server + ':' + node.port"></span>
               <div class="node-foot">
-                <div class="node-badges">
-                  <span class="node-badge" x-show="node.role === 'front'">{t('nodeRoleFront')}</span>
-                  <span class="node-badge" x-show="node.role === 'back'">{t('nodeRoleBack')}</span>
-                  <span class="node-badge" x-show="node.udp">UDP</span>
-                  <span class="node-badge" x-show="overrides[node.tag]">{t('nodeOverridden')}</span>
-                  <span class="node-badge" x-show="node.extra">{t('nodeAdded')}</span>
-                </div>
+                <span class="node-addr" x-text="node.server + ':' + node.port"></span>
                 <div class="node-actions">
                   <button
                     type="button"
@@ -601,6 +594,13 @@ export const Form = (props) => {
                     {t('clearOverride')}
                   </button>
                 </div>
+              </div>
+              <div class="node-badges" x-show="node.role || node.udp || overrides[node.tag] || node.extra" x-cloak>
+                <span class="node-badge" x-show="node.role === 'front'">{t('nodeRoleFront')}</span>
+                <span class="node-badge" x-show="node.role === 'back'">{t('nodeRoleBack')}</span>
+                <span class="node-badge" x-show="node.udp">UDP</span>
+                <span class="node-badge" x-show="overrides[node.tag]">{t('nodeOverridden')}</span>
+                <span class="node-badge" x-show="node.extra">{t('nodeAdded')}</span>
               </div>
               <div class="node-edit" x-show="updatingNodeTag === node.tag" x-cloak>
                 <input

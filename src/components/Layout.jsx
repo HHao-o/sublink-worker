@@ -443,11 +443,11 @@ export const Layout = (props) => {
           .node-name { min-width: 0; color: var(--ink); font-weight: 650; }
           .node-name.truncate { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
           .proto { flex: none; padding: 3px 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--field); color: var(--muted); font-family: var(--mono); font-size: 9px; font-weight: 650; letter-spacing: .025em; text-transform: uppercase; }
-          .node-addr { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-family: var(--mono); font-size: 10px; }
-          .node-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: auto; padding-top: 1px; }
+          .node-addr { flex: 1 1 auto; min-width: 0; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-family: var(--mono); font-size: 10px; line-height: 1.5; }
+          .node-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
           .node-badges { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
           .node-actions { display: flex; align-items: center; flex: none; gap: 0; margin-left: auto; }
-          .node-actions .text-btn { padding: 4px 6px; font-size: 10.5px; }
+          .node-actions .text-btn { padding: 2px 4px; font-size: 10.5px; line-height: 1.5; }
           .node-badge { padding: 2px 6px; border: 1px solid rgba(19,139,123,.25); border-radius: 5px; background: var(--teal-soft); color: var(--teal); font-size: 9px; font-weight: 650; line-height: 1.5; white-space: nowrap; }
           .node-edit { display: flex; flex-direction: column; gap: 7px; padding-top: 8px; margin-top: 2px; border-top: 1px dashed var(--line); }
           .node-edit .adv-actions { margin-top: 0; }
