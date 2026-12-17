@@ -1,252 +1,178 @@
 /** @jsxRuntime automatic */
 /** @jsxImportSource hono/jsx */
 
-import { ValidatedTextarea } from './ValidatedTextarea.jsx';
-
 export const CustomRules = (props) => {
     const { t } = props;
 
     return (
-        <div x-data="customRulesData()" {...{'x-on:language-switch.window': 'saveCustomRulesDraft($event.detail)'}} class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
-            <div class="flex items-center justify-between mb-4">
-                <h3 class="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
-                    <i class="fas fa-stream text-gray-400"></i>
-                    {t('customRulesSection')}
-                </h3>
-            </div>
-
-            <div class="flex flex-col sm:flex-row justify-between items-end sm:items-center mb-6 gap-4">
-                <p class="text-sm text-gray-500 dark:text-gray-400">{t('customRulesSectionTooltip')}</p>
-
-                <div class="flex bg-gray-100 dark:bg-gray-700 rounded-lg p-1">
-                    <button
-                        type="button" x-on:click="mode = 'form'"
-                    x-bind:class="{'bg-white dark:bg-gray-600 text-primary-600 dark:text-primary-400 shadow-sm': mode === 'form', 'text-gray-500 dark:text-gray-400': mode !== 'form'}"
-                    class="px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 flex items-center gap-2"
-          >
-                    <i class="fas fa-list"></i>
-                    {t('customRulesForm')}
-                </button>
-                <button
-                    type="button" x-on:click="mode = 'json'"
-                x-bind:class="{'bg-white dark:bg-gray-600 text-primary-600 dark:text-primary-400 shadow-sm': mode === 'json', 'text-gray-500 dark:text-gray-400': mode !== 'json'}"
-                class="px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 flex items-center gap-2"
-          >
-                <i class="fas fa-code"></i>
-                {t('customRulesJSON')}
-            </button>
-        </div>
-      </div>
-
-    {/* Form Mode */ }
-    <div x-show="mode === 'form'" {...{'x-transition:enter': 'transition ease-out duration-300', 'x-transition:enter-start': 'opacity-0 transform scale-95', 'x-transition:enter-end': 'opacity-100 transform scale-100'}}>
-        <template x-if="rules.length === 0">
-            <div class="text-center py-12 bg-gray-50 dark:bg-gray-700/30 rounded-xl border-2 border-dashed border-gray-200 dark:border-gray-700">
-                <div class="w-16 h-16 bg-gray-100 dark:bg-gray-700 rounded-full flex items-center justify-center mx-auto mb-4 text-gray-400">
-                    <i class="fas fa-plus text-2xl"></i>
+        <div x-data="customRulesData()" {...{'x-on:language-switch.window': 'saveCustomRulesDraft($event.detail)'}} class="custom-rules">
+            <div class="subpanel-head custom-rules-head">
+                <div>
+                    <span class="subpanel-title">{t('customRulesSection')}</span>
+                    <p class="hint-text custom-rules-tip">{t('customRulesSectionTooltip')}</p>
                 </div>
-                <p class="text-gray-500 dark:text-gray-400 mb-4">{t('noCustomRulesForm')}</p>
-                <button type="button" x-on:click="addRule()" class="px-6 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg transition-colors duration-200 font-medium">
-                {t('addCustomRule')}
-            </button>
-        </div>
-        </template>
-
-    <div class="space-y-4">
-        <template x-for="(rule, index) in rules" x-bind:key="index">
-        <div
-          x-data="{ show: false }"
-          x-init="$nextTick(() => show = true)"
-          x-show="show"
-          class="bg-gray-50 dark:bg-gray-700/30 rounded-xl p-4 border border-gray-200 dark:border-gray-700 transition-all duration-200 hover:border-primary-200 dark:hover:border-primary-900/50"
-          {...{
-            'x-transition:enter': 'transition ease-out duration-300',
-            'x-transition:enter-start': 'opacity-0 -translate-y-2 scale-95',
-            'x-transition:enter-end': 'opacity-100 translate-y-0 scale-100',
-            'x-transition:leave': 'transition ease-in duration-200',
-            'x-transition:leave-start': 'opacity-100 translate-y-0 scale-100',
-            'x-transition:leave-end': 'opacity-0 translate-y-2 scale-95',
-            'x-on:custom-rules-clear.window': 'show = false'
-          }}
-        >
-            <div class="flex justify-between items-center mb-4 pb-3 border-b border-gray-200 dark:border-gray-700">
-                <h3 class="font-medium text-gray-900 dark:text-white flex items-center gap-2">
-                    <span class="w-6 h-6 rounded bg-primary-100 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400 flex items-center justify-center text-xs" x-text="index + 1"></span>
-                    {t('customRule')}
-                </h3>
-                <button
-                  type="button"
-                  x-on:click="show = false; setTimeout(() => removeRule(index), 200)"
-                  class="text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 transition-colors p-1 rounded hover:bg-red-50 dark:hover:bg-red-900/20"
-                >
-                <i class="fas fa-trash-alt"></i>
-            </button>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Rule Name */}
-            <div class="col-span-1 md:col-span-2">
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                    {t('customRuleOutboundName')}
-                </label>
-                <input
-                    type="text"
-                    x-model="rule.name"
-                    class="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200"
-                    placeholder="e.g., MyRule"
-                />
+                <div class="mode-switch" role="group" aria-label={t('customRulesSection')}>
+                    <button
+                        type="button"
+                        class="mode-btn"
+                        x-bind:class="{'active': mode === 'form'}"
+                        x-on:click="mode = 'form'"
+                    >
+                        {t('customRulesForm')}
+                    </button>
+                    <button
+                        type="button"
+                        class="mode-btn"
+                        x-bind:class="{'active': mode === 'json'}"
+                        x-on:click="mode = 'json'"
+                    >
+                        {t('customRulesJSON')}
+                    </button>
+                </div>
             </div>
 
-            {/* Domain Suffix */}
-            <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                    {t('customRuleDomainSuffix')}
-                </label>
-                <input
-                    type="text"
-                    x-model="rule.domain_suffix"
-                    class="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200"
-                    placeholder={t('customRuleDomainSuffixPlaceholder')}
-                />
+            {/* Form Mode */}
+            <div x-show="mode === 'form'">
+                <template x-if="rules.length === 0">
+                    <div class="empty-state">
+                        <p class="empty-state-text">{t('noCustomRulesForm')}</p>
+                        <button type="button" class="btn-outline" x-on:click="addRule()">+ {t('addCustomRule')}</button>
+                    </div>
+                </template>
+
+                <div class="custom-rule-list">
+                    <template x-for="(rule, index) in rules" x-bind:key="index">
+                        <div class="subpanel">
+                            <div class="subpanel-head">
+                                <span class="subpanel-title">{t('customRule')} <span x-text="index + 1"></span></span>
+                                <button
+                                    type="button"
+                                    class="text-btn danger"
+                                    x-on:click="removeRule(index)"
+                                >
+                                    {t('removeCustomRule')}
+                                </button>
+                            </div>
+
+                            <div class="form-grid">
+                                <label class="full">
+                                    <span class="field-label">{t('customRuleOutboundName')} <em>*</em></span>
+                                    <input
+                                        type="text"
+                                        x-model="rule.name"
+                                        class="input"
+                                        placeholder="e.g., MyRule"
+                                    />
+                                </label>
+
+                                <label>
+                                    <span class="field-label">{t('customRuleDomainSuffix')}</span>
+                                    <input
+                                        type="text"
+                                        x-model="rule.domain_suffix"
+                                        class="input"
+                                        placeholder={t('customRuleDomainSuffixPlaceholder')}
+                                    />
+                                </label>
+
+                                <label>
+                                    <span class="field-label">{t('customRuleDomainKeyword')}</span>
+                                    <input
+                                        type="text"
+                                        x-model="rule.domain_keyword"
+                                        class="input"
+                                        placeholder={t('customRuleDomainKeywordPlaceholder')}
+                                    />
+                                </label>
+
+                                <label>
+                                    <span class="field-label" title={t('customRuleSrcIPCIDRTooltip')}>{t('customRuleSrcIPCIDR')}</span>
+                                    <input
+                                        type="text"
+                                        x-model="rule.src_ip_cidr"
+                                        class="input"
+                                        placeholder={t('customRuleSrcIPCIDRPlaceholder')}
+                                    />
+                                </label>
+
+                                <label>
+                                    <span class="field-label">{t('customRuleIPCIDR')}</span>
+                                    <input
+                                        type="text"
+                                        x-model="rule.ip_cidr"
+                                        class="input"
+                                        placeholder={t('customRuleIPCIDRPlaceholder')}
+                                    />
+                                </label>
+
+                                <label>
+                                    <span class="field-label" title={t('customRuleProtocolTooltip')}>{t('customRuleProtocol')}</span>
+                                    <input
+                                        type="text"
+                                        x-model="rule.protocol"
+                                        class="input"
+                                        placeholder={t('customRuleProtocolPlaceholder')}
+                                    />
+                                </label>
+
+                                <label>
+                                    <span class="field-label" title={t('customRuleGeoSiteTooltip')}>{t('customRuleGeoSite')}</span>
+                                    <input
+                                        type="text"
+                                        x-model="rule.site"
+                                        class="input"
+                                        placeholder={t('customRuleGeoSitePlaceholder')}
+                                    />
+                                </label>
+
+                                <label>
+                                    <span class="field-label" title={t('customRuleGeoIPTooltip')}>{t('customRuleGeoIP')}</span>
+                                    <input
+                                        type="text"
+                                        x-model="rule.ip"
+                                        class="input"
+                                        placeholder={t('customRuleGeoIPPlaceholder')}
+                                    />
+                                </label>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+
+                <button type="button" class="add-rule-btn" x-on:click="addRule()">
+                    + {t('addCustomRule')}
+                </button>
+                <div class="custom-toolbar" x-show="rules.length > 0" x-cloak>
+                    <button type="button" class="text-btn danger" x-on:click="clearAll()">
+                        {t('clearAll')}
+                    </button>
+                </div>
             </div>
 
-            {/* Domain Keyword */}
-            <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                    {t('customRuleDomainKeyword')}
-                </label>
-                <input
-                    type="text"
-                    x-model="rule.domain_keyword"
-                    class="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200"
-                    placeholder={t('customRuleDomainKeywordPlaceholder')}
-                />
+            {/* JSON Mode */}
+            <div x-show="mode === 'json'">
+                <label class="field-label" for="customRulesJson">{t('customRuleJSON')}</label>
+                <textarea
+                    id="customRulesJson"
+                    name="customRulesJson"
+                    class="input custom-json-input"
+                    rows="8"
+                    x-model="jsonContent"
+                    spellcheck="false"
+                    placeholder='[{"name": "MyRule", "src_ip_cidr": "192.168.1.13/32", "domain_suffix": "example.com", "outbound": "Proxy"}]'
+                ></textarea>
+                <div class="adv-actions custom-json-actions">
+                    <button type="button" class="btn-outline" x-on:click="validateJson()">{t('validateJSON')}</button>
+                </div>
+                <p class="field-error" x-show="jsonError" x-cloak x-text="jsonError"></p>
+                <p class="field-success" x-show="jsonValid" x-cloak>{t('allJSONValid')}</p>
             </div>
 
-            {/* SRC IP CIDR */}
-            <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 flex items-center gap-1">
-                    {t('customRuleSrcIPCIDR')}
-                    <i class="fas fa-info-circle text-gray-400 hover:text-primary-500 cursor-help" title={t('customRuleSrcIPCIDRTooltip')}></i>
-                </label>
-                <input
-                    type="text"
-                    x-model="rule.src_ip_cidr"
-                    class="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200"
-                    placeholder={t('customRuleSrcIPCIDRPlaceholder')}
-                />
-            </div>
+            {/* Hidden input to store the final JSON for form submission */}
+            <input type="hidden" name="customRules" x-bind:value="JSON.stringify(rules)" />
 
-            {/* IP CIDR */}
-            <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                    {t('customRuleIPCIDR')}
-                </label>
-                <input
-                    type="text"
-                    x-model="rule.ip_cidr"
-                    class="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200"
-                    placeholder={t('customRuleIPCIDRPlaceholder')}
-                />
-            </div>
-
-            {/* Protocol */}
-            <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 flex items-center gap-1">
-                    {t('customRuleProtocol')}
-                    <i class="fas fa-info-circle text-gray-400 hover:text-primary-500 cursor-help" title={t('customRuleProtocolTooltip')}></i>
-                </label>
-                <input
-                    type="text"
-                    x-model="rule.protocol"
-                    class="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200"
-                    placeholder={t('customRuleProtocolPlaceholder')}
-                />
-            </div>
-
-            {/* Geo-Site */}
-            <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 flex items-center gap-1">
-                    {t('customRuleGeoSite')}
-                    <i class="fas fa-info-circle text-gray-400 hover:text-primary-500 cursor-help" title={t('customRuleGeoSiteTooltip')}></i>
-                </label>
-                <input
-                    type="text"
-                    x-model="rule.site"
-                    class="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200"
-                    placeholder={t('customRuleGeoSitePlaceholder')}
-                />
-            </div>
-
-            {/* Geo-IP */}
-            <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 flex items-center gap-1">
-                    {t('customRuleGeoIP')}
-                    <i class="fas fa-info-circle text-gray-400 hover:text-primary-500 cursor-help" title={t('customRuleGeoIPTooltip')}></i>
-                </label>
-                <input
-                    type="text"
-                    x-model="rule.ip"
-                    class="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200"
-                    placeholder={t('customRuleGeoIPPlaceholder')}
-                />
-            </div>
-        </div>
-    </div>
-          </template>
-        </div>
-
-        <div class="mt-6 flex flex-wrap gap-3">
-          <button type="button" x-on:click="addRule()" class="px-4 py-2 bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400 rounded-lg hover:bg-primary-100 dark:hover:bg-primary-900/40 transition-colors duration-200 font-medium flex items-center gap-2">
-            <i class="fas fa-plus"></i>
-            {t('addCustomRule')}
-          </button>
-          <button type="button" x-on:click="clearAll()" x-show="rules.length > 0" class="px-4 py-2 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors duration-200 font-medium flex items-center gap-2" >
-    <i class="fas fa-trash"></i>
-{ t('clearAll') }
-          </button>
-        </div>
-      </div>
-
-    {/* JSON Mode */ }
-    <div x-show="mode === 'json'" {...{'x-transition:enter': 'transition ease-out duration-300', 'x-transition:enter-start': 'opacity-0 transform scale-95', 'x-transition:enter-end': 'opacity-100 transform scale-100'}}>
-        <ValidatedTextarea
-          id="customRulesJson"
-          name="customRulesJson"
-          model="jsonContent"
-          placeholder='[{"name": "MyRule", "src_ip_cidr": "192.168.1.13/32", "domain_suffix": "example.com", "outbound": "Proxy"}]'
-          variant="mono"
-          textareaClass="min-h-[16rem]"
-          containerClass="group"
-          labelWrapperClass="flex items-center justify-end mb-2"
-          labelActionsWrapperClass="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
-          inlineActionsWrapperClass="absolute bottom-4 right-4 flex gap-2"
-          preserveLabelSpace={false}
-          pasteLabel={t('paste')}
-          clearLabel={t('clear')}
-          validation={{
-            button: {
-              key: 'validate-json',
-              label: t('validateJSON'),
-              attrs: { 'x-on:click': 'validateJson()' }
-            },
-            error: {
-              show: 'jsonError',
-              textExpr: 'jsonError'
-            },
-            success: {
-              show: 'jsonValid',
-              text: t('allJSONValid')
-            }
-          }}
-        />
-      </div>
-
-    {/* Hidden input to store the final JSON for form submission */ }
-    <input type="hidden" name="customRules" x-bind:value="JSON.stringify(rules)" />
-
-        <script dangerouslySetInnerHTML={{
-            __html: `
+            <script dangerouslySetInnerHTML={{
+                __html: `
         function customRulesData() {
           return {
             mode: 'form',
@@ -254,7 +180,7 @@ export const CustomRules = (props) => {
             jsonContent: '[]',
             jsonError: null,
             jsonValid: false,
-            
+
             saveCustomRulesDraft(draft) {
               draft.customRules = { mode: this.mode, rules: this.rules, jsonContent: this.jsonContent };
             },
@@ -302,7 +228,7 @@ export const CustomRules = (props) => {
                 }
               });
             },
-            
+
             addRule() {
               this.rules.push({
                 name: '',
@@ -313,27 +239,27 @@ export const CustomRules = (props) => {
                 protocol: '',
                 site: '',
                 ip: '',
-                outbound: '' // Will be set to name by default in backend or needs explicit field? 
+                outbound: '' // Will be set to name by default in backend or needs explicit field?
                              // In original logic, outbound name IS the rule name for custom rules.
               });
             },
-            
+
             removeRule(index) {
               this.rules.splice(index, 1);
             },
-            
+
             clearAll() {
               if (!confirm('${t('confirmClearAllRules')}')) {
                 return;
               }
-              
+
               this.$dispatch('custom-rules-clear');
               setTimeout(() => {
                 this.rules = [];
                 this.jsonContent = '[]';
               }, 200);
             },
-            
+
             validateJson() {
               try {
                 const parsed = JSON.parse(this.jsonContent);
@@ -352,6 +278,6 @@ export const CustomRules = (props) => {
           }
         }
       `}} />
-    </div>
-  );
+        </div>
+    );
 };

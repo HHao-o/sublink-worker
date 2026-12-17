@@ -74,6 +74,7 @@ export const formLogicFn = (t) => {
             chainMode: false,
             chainInput: '',
             showAdvanced: false,
+            activeTab: 'rules',
             // Accordion states for each section (二级手风琴状态)
             accordionSections: {
                 rules: true,        // 规则选择 - 默认展开
@@ -132,6 +133,10 @@ export const formLogicFn = (t) => {
             showFullLinksText: '',
             parseNodesText: '',
             parsingNodesText: '',
+            generateText: '',
+            allLinksCopied: false,
+            qrOpen: false,
+            qrLink: '',
 
             init() {
                 // Load translations
@@ -143,6 +148,7 @@ export const formLogicFn = (t) => {
                     this.showFullLinksText = window.APP_TRANSLATIONS.showFullLinks;
                     this.parseNodesText = window.APP_TRANSLATIONS.parseNodes;
                     this.parsingNodesText = window.APP_TRANSLATIONS.parsingNodes;
+                    this.generateText = window.APP_TRANSLATIONS.generateConfig || window.APP_TRANSLATIONS.convert || '';
                     this.saveConfigText = window.APP_TRANSLATIONS.saveConfig;
                     this.savingConfigText = window.APP_TRANSLATIONS.savingConfig;
                     this.configContentRequiredText = window.APP_TRANSLATIONS.configContentRequired;
@@ -229,6 +235,91 @@ export const formLogicFn = (t) => {
                 if (rules && rules[this.selectedPredefinedRule]) {
                     this.selectedRules = rules[this.selectedPredefinedRule];
                 }
+            },
+
+            selectPredefinedRule(name) {
+                this.selectedPredefinedRule = name;
+                if (name !== 'custom') {
+                    this.applyPredefinedRule();
+                }
+            },
+
+            cycleTab(direction) {
+                const tabs = ['rules', 'custom', 'advanced'];
+                const currentIndex = tabs.indexOf(this.activeTab);
+                const nextIndex = (currentIndex + direction + tabs.length) % tabs.length;
+                this.activeTab = tabs[nextIndex];
+            },
+
+            getPresetLabel() {
+                const tr = window.APP_TRANSLATIONS || {};
+                const labels = {
+                    minimal: tr.minimal,
+                    balanced: tr.balanced,
+                    comprehensive: tr.comprehensive,
+                    custom: tr.custom
+                };
+                return labels[this.selectedPredefinedRule] || this.selectedPredefinedRule;
+            },
+
+            getPresetNoteText() {
+                const tr = window.APP_TRANSLATIONS || {};
+                return `${tr.presetPrefix || ''}${this.getPresetLabel()}`;
+            },
+
+            getRulesCountText() {
+                const tr = window.APP_TRANSLATIONS || {};
+                return `${this.selectedRules.length} ${tr.rulesEnabled || ''}`.trim();
+            },
+
+            getSummaryRuleText() {
+                const tr = window.APP_TRANSLATIONS || {};
+                return `${this.getPresetLabel()} · ${this.selectedRules.length} ${tr.ruleUnit || ''}`.trim();
+            },
+
+            getInputStatusText() {
+                const tr = window.APP_TRANSLATIONS || {};
+                const count = (this.input || '').split('\n').filter(line => line.trim()).length;
+                return count > 0 ? `${count} ${tr.linesUnit || ''}`.trim() : (tr.waitingInput || '');
+            },
+
+            copyAllLinks() {
+                const links = this.shortenedLinks || this.generatedLinks;
+                if (!links) return;
+                const text = ['xray', 'singbox', 'clash', 'surge'].map(key => links[key]).filter(Boolean).join('\n');
+                navigator.clipboard.writeText(text).then(() => {
+                    this.allLinksCopied = true;
+                    setTimeout(() => { this.allLinksCopied = false; }, 1600);
+                }).catch(() => {});
+            },
+
+            openQr(key) {
+                const links = this.shortenedLinks || this.generatedLinks;
+                const link = links && links[key];
+                if (!link) return;
+                this.qrLink = link;
+                this.qrOpen = true;
+                this.$nextTick(() => {
+                    const container = document.getElementById('qr-container');
+                    if (!container) return;
+                    container.innerHTML = '';
+                    if (typeof window.qrcode === 'function') {
+                        try {
+                            const qr = window.qrcode(0, 'M');
+                            qr.addData(link);
+                            qr.make();
+                            container.innerHTML = qr.createSvgTag({ cellSize: 5, margin: 4 });
+                            return;
+                        } catch (error) {
+                            console.warn('Failed to render QR code:', error);
+                        }
+                    }
+                    container.textContent = link;
+                });
+            },
+
+            closeQr() {
+                this.qrOpen = false;
             },
 
             getSubconverterUrl() {
@@ -639,11 +730,11 @@ export const formLogicFn = (t) => {
                     // the long links already shown in the result panel.
                     await this.shortenLinks(true);
 
-                    // Scroll to results
+                    // Scroll to results on narrow screens; on desktop the output panel is already beside the form.
                     setTimeout(() => {
-                        const resultsDiv = document.querySelector('.mt-12');
-                        if (resultsDiv) {
-                            resultsDiv.scrollIntoView({ behavior: 'smooth' });
+                        const resultsDiv = document.getElementById('output-panel');
+                        if (resultsDiv && typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 820px)').matches) {
+                            resultsDiv.scrollIntoView({ behavior: 'smooth', block: 'start' });
                         }
                     }, 100);
 
@@ -1052,6 +1143,10 @@ export const formLogicFn = (t) => {
                 }
 
                 // Expand advanced options if any advanced settings are present
+                if (customRules || this.groupByCountry || this.enableClashUI ||
+                    externalController || externalUiDownloadUrl || ua || configId) {
+                    this.activeTab = 'advanced';
+                }
                 if (selectedRules || customRules || this.groupByCountry || this.enableClashUI ||
                     externalController || externalUiDownloadUrl || ua || configId) {
                     this.showAdvanced = true;

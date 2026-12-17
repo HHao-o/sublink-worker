@@ -107,14 +107,13 @@ export function createApp(bindings = {}) {
 
         return c.html(
             <Layout lang={lang} title={t('pageTitle')} description={t('pageDescription')} keywords={t('pageKeywords')}>
-                <div class="flex flex-col min-h-screen">
-                    <Navbar t={t} switchLang={switchLang} switchHref={switchUrl.search} />
-                    <main class="flex-1">
-                        <div class="container mx-auto px-4 py-8 pt-24">
-                            <Form t={t} lang={lang} />
-                        </div>
+                <div class="app-root">
+                    <a class="skip-link" href="#workbench">{t('skipToWorkbench')}</a>
+                    <Navbar t={t} lang={lang} switchLang={switchLang} switchHref={switchUrl.search} />
+                    <main class="shell">
+                        <Form t={t} lang={lang} />
                     </main>
-                    <Footer />
+                    <Footer t={t} />
                     <UpdateChecker />
                 </div>
             </Layout>

@@ -2,16 +2,25 @@
 /** @jsxImportSource hono/jsx */
 import { PREDEFINED_RULE_SETS, UNIFIED_RULES } from '../config/index.js';
 import { CustomRules } from './CustomRules.jsx';
-import { TextareaWithActions } from './TextareaWithActions.jsx';
-import { ValidatedTextarea } from './ValidatedTextarea.jsx';
 import { formLogicFn } from './formLogic.js';
 
-const LINK_FIELDS = [
-  { key: 'xray', labelKey: 'xrayLink' },
-  { key: 'singbox', labelKey: 'singboxLink' },
-  { key: 'clash', labelKey: 'clashLink' },
-  { key: 'surge', labelKey: 'surgeLink' }
+const OUTPUT_FIELDS = [
+  { key: 'singbox', code: 'Sing-Box', meta: 'JSON · 1.12+' },
+  { key: 'clash', code: 'Clash', meta: 'YAML · Mihomo' },
+  { key: 'surge', code: 'Surge', meta: 'INI · Surge 5' },
+  { key: 'xray', code: 'Xray', meta: 'Base64 · URI' }
 ];
+
+const PRESET_ORDER = ['minimal', 'balanced', 'comprehensive', 'custom'];
+
+const QR_ICON = (
+  <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+    <rect x="2" y="2" width="5" height="5" />
+    <rect x="11" y="2" width="5" height="5" />
+    <rect x="2" y="11" width="5" height="5" />
+    <path d="M11 11h2v2h-2zM15 11v2M11 15h5" />
+  </svg>
+);
 
 export const Form = (props) => {
   const { t, lang } = props;
@@ -19,6 +28,7 @@ export const Form = (props) => {
   const translations = {
     processing: t('processing'),
     convert: t('convert'),
+    generateConfig: t('generateConfig'),
     saveConfigSuccess: t('saveConfigSuccess'),
     saveConfig: t('saveConfig'),
     savingConfig: t('savingConfig'),
@@ -36,7 +46,16 @@ export const Form = (props) => {
     customShortCodePlaceholder: t('customShortCodePlaceholder'),
     showFullLinks: t('showFullLinks'),
     parseNodes: t('parseNodes'),
-    parsingNodes: t('parsingNodes')
+    parsingNodes: t('parsingNodes'),
+    minimal: t('minimal'),
+    balanced: t('balanced'),
+    comprehensive: t('comprehensive'),
+    custom: t('custom'),
+    presetPrefix: t('presetPrefix'),
+    rulesEnabled: t('rulesEnabled'),
+    ruleUnit: t('ruleUnit'),
+    waitingInput: t('waitingInput'),
+    linesUnit: t('lineUnit')
   };
 
   const scriptContent = `
@@ -48,614 +67,580 @@ export const Form = (props) => {
   `;
 
   return (
-    <div x-data="formData()" {...{'x-on:language-switch.window': 'saveLanguageSwitchDraft($event.detail)'}} class="max-w-7xl mx-auto">
-      <form {...{'x-on:submit.prevent': 'submitForm'}} class="grid items-start gap-6 lg:grid-cols-2 lg:gap-8">
-
-      {/* Input Section */}
-      <div class="min-w-0 lg:sticky lg:top-24 flex flex-col gap-4">
-        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 transition-shadow duration-300 hover:shadow-md group">
-        <TextareaWithActions
-          id="input"
-          name="input"
-          label={
-            <span x-text={`chainMode ? ${JSON.stringify(t('chainFrontLabel'))} : ${JSON.stringify(t('shareUrls'))}`}>
-              {t('shareUrls')}
-            </span>
-          }
-          labelPrefix={
-            <span class="w-8 h-8 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400 flex items-center justify-center">
-              <i class="fas fa-link text-sm"></i>
-            </span>
-          }
-          model="input"
-          rows={5}
-          placeholder={t('urlPlaceholder')}
-          required
-          labelActionsWrapperClass="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
-          labelActions={[
-            {
-              key: 'paste',
-              icon: 'fas fa-paste',
-              label: t('paste'),
-              hideLabelOnMobile: true,
-              className:
-                'px-2 py-1 text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded hover:bg-primary-50 dark:hover:bg-primary-900/20 hover:text-primary-600 dark:hover:text-primary-400 transition-colors flex items-center gap-1',
-              title: t('paste'),
-              attrs: {
-                'x-on:click': "navigator.clipboard.readText().then(text => input = text).catch(() => {})"
-              }
-            },
-            {
-              key: 'clear',
-              icon: 'fas fa-times',
-              label: t('clear'),
-              hideLabelOnMobile: true,
-              className:
-                'px-2 py-1 text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-600 dark:hover:text-red-400 transition-colors flex items-center gap-1',
-              title: t('clear'),
-              attrs: {
-                'x-on:click': "input = ''",
-                'x-show': 'input'
-              }
-            }
-          ]}
-        />
-          <label class="mt-4 flex items-center justify-between gap-3 p-3 rounded-lg bg-gray-50 dark:bg-gray-700/30 hover:bg-gray-100 dark:hover:bg-gray-700/50 transition-colors cursor-pointer">
-            <span class="flex items-center gap-3">
-              <span class="w-8 h-8 shrink-0 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400 flex items-center justify-center">
-                <i class="fas fa-link text-sm"></i>
-              </span>
-              <span class="text-sm font-medium text-gray-700 dark:text-gray-300">
-                <span class="block">{t('chainMode')}</span>
-                <span class="block text-xs font-normal text-gray-500 dark:text-gray-400 mt-0.5">{t('chainModeTip')}</span>
-              </span>
-            </span>
-            <span class="relative inline-flex items-center cursor-pointer">
-              <input type="checkbox" x-model="chainMode" class="sr-only peer" />
-              <span class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary-300 dark:peer-focus:ring-primary-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-primary-600"></span>
-            </span>
-          </label>
+    <div x-data="formData()" {...{'x-on:language-switch.window': 'saveLanguageSwitchDraft($event.detail)'}}>
+      <section class="page-head" aria-labelledby="page-title">
+        <div>
+          <p class="eyebrow">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            {t('workbenchEyebrow')}
+            <span class="mono">ROUTING DESK</span>
+          </p>
+          <h1 id="page-title">{t('heroTitle')}</h1>
         </div>
+        <p class="page-note">{t('heroNote')}</p>
+      </section>
 
-        <div
-          x-cloak
-          x-show="chainMode"
-          {...{
-            'x-transition:enter': 'transition ease-out duration-200',
-            'x-transition:enter-start': 'opacity-0 transform -translate-y-2',
-            'x-transition:enter-end': 'opacity-100 transform translate-y-0'
-          }}
-          class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 group"
-        >
-          <TextareaWithActions
-            id="chainInput"
-            name="chainInput"
-            label={t('chainBackLabel')}
-            labelPrefix={
-              <span class="w-8 h-8 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400 flex items-center justify-center">
-                <i class="fas fa-layer-group text-sm"></i>
-              </span>
-            }
-            model="chainInput"
-            rows={5}
-            placeholder={t('urlPlaceholder')}
-            labelActionsWrapperClass="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
-            labelActions={[
-              {
-                key: 'paste',
-                icon: 'fas fa-paste',
-                label: t('paste'),
-                hideLabelOnMobile: true,
-                className:
-                  'px-2 py-1 text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded hover:bg-primary-50 dark:hover:bg-primary-900/20 hover:text-primary-600 dark:hover:text-primary-400 transition-colors flex items-center gap-1',
-                title: t('paste'),
-                attrs: {
-                  'x-on:click': "navigator.clipboard.readText().then(text => chainInput = text).catch(() => {})"
-                }
-              },
-              {
-                key: 'clear',
-                icon: 'fas fa-times',
-                label: t('clear'),
-                hideLabelOnMobile: true,
-                className:
-                  'px-2 py-1 text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-600 dark:hover:text-red-400 transition-colors flex items-center gap-1',
-                title: t('clear'),
-                attrs: {
-                  'x-on:click': "chainInput = ''",
-                  'x-show': 'chainInput'
-                }
-              }
-            ]}
-          />
-        </div>
-      </div>
-
-      <div class="min-w-0 flex flex-col gap-4">
-        <button
-          type="button"
-          id="advanced-options-toggle"
-          aria-controls="advanced-options"
-          x-bind:aria-expanded="showAdvanced"
-          x-on:click="showAdvanced = !showAdvanced"
-          class="w-full flex items-center justify-between gap-3 text-left bg-white dark:bg-gray-800 rounded-xl p-4 shadow-sm border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
-        >
-          <span class="flex items-center gap-3">
-            <span class="w-10 h-10 shrink-0 rounded-full bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400 flex items-center justify-center">
-              <i class="fas fa-sliders-h" aria-hidden="true"></i>
-            </span>
-            <span class="font-semibold text-gray-900 dark:text-white">{t('advancedOptions')}</span>
-          </span>
-          <span
-            class="w-8 h-8 shrink-0 flex items-center justify-center rounded-full bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 transition-transform duration-300"
-            x-bind:class="{'rotate-180': showAdvanced}"
-          >
-            <i class="fas fa-chevron-down" aria-hidden="true"></i>
-          </span>
-        </button>
-
-  <div
-    id="advanced-options"
-    role="region"
-    aria-labelledby="advanced-options-toggle"
-    tabindex="0"
-    x-cloak
-    x-show="showAdvanced"
-    class="space-y-6 lg:max-h-[max(12rem,calc(100dvh_-_18rem))] lg:overflow-y-auto lg:overscroll-y-contain lg:p-1"
-  >
-
-    {/* Rule Selection */ }
-    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
-      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <h3 class="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
-          <i class="fas fa-filter text-gray-400"></i>
-          {t('ruleSelection')}
-        </h3>
-        <select x-model="selectedPredefinedRule" x-on:change="applyPredefinedRule()" class="px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700 text-sm font-medium text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent">
-        <option value="custom">{t('custom')}</option>
-        <option value="minimal">{t('minimal')}</option>
-        <option value="balanced">{t('balanced')}</option>
-        <option value="comprehensive">{t('comprehensive')}</option>
-      </select>
-          </div>
-
-  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-    {UNIFIED_RULES.map((rule) => (
-      <label class="flex items-center p-3 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-pointer transition-colors group">
-        <input
-          type="checkbox"
-          value={rule.name}
-          x-model="selectedRules" 
-                    x-on:change="selectedPredefinedRule = 'custom'"
-        class="w-4 h-4 text-primary-600 rounded border-gray-300 focus:ring-primary-500 dark:bg-gray-700 dark:border-gray-600"
-                  />
-        <span class="ml-3 text-sm font-medium text-gray-700 dark:text-gray-300 group-hover:text-gray-900 dark:group-hover:text-white transition-colors">
-          {t(`outboundNames.${rule.name}`)}
-        </span>
-      </label>
-    ))}
-  </div>
-
-          </div>
-
-  {/* Custom Rules Component */ }
-  <CustomRules t={t} />
-
-    {/* General Options */ }
-    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
-            <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
-              <i class="fas fa-cog text-gray-400"></i>
-              {t('generalSettings')}
-            </h3>
-            
-            <div class="space-y-4">
-              <label class="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-700/30 hover:bg-gray-100 dark:hover:bg-gray-700/50 transition-colors cursor-pointer">
-                <span class="font-medium text-gray-700 dark:text-gray-300">{t('groupByCountry')}</span>
-                <div class="relative inline-flex items-center cursor-pointer">
-                  <input type="checkbox" x-model="groupByCountry" class="sr-only peer" />
-                  <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary-300 dark:peer-focus:ring-primary-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-primary-600"></div>
-                </div>
-              </label>
-
-              <label class="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-700/30 hover:bg-gray-100 dark:hover:bg-gray-700/50 transition-colors cursor-pointer">
-                <span class="font-medium text-gray-700 dark:text-gray-300">{t('includeAutoSelect')}</span>
-                <div class="relative inline-flex items-center cursor-pointer">
-                  <input type="checkbox" x-model="includeAutoSelect" class="sr-only peer" />
-                  <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary-300 dark:peer-focus:ring-primary-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-primary-600"></div>
-                </div>
-              </label>
-
-              <label class="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-700/30 hover:bg-gray-100 dark:hover:bg-gray-700/50 transition-colors cursor-pointer">
-                <span class="font-medium text-gray-700 dark:text-gray-300">{t('enableClashUI')}</span>
-                <div class="relative inline-flex items-center cursor-pointer">
-                  <input type="checkbox" x-model="enableClashUI" class="sr-only peer" />
-                  <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary-300 dark:peer-focus:ring-primary-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-primary-600"></div>
-                </div>
-              </label>
-
-              <div
-                x-show="enableClashUI"
-                {...{
-                  'x-transition:enter': 'transition ease-out duration-200',
-                  'x-transition:enter-start': 'opacity-0 transform -translate-y-2',
-                  'x-transition:enter-end': 'opacity-100 transform translate-y-0',
-                  'x-transition:leave': 'transition ease-in duration-150',
-                  'x-transition:leave-start': 'opacity-100 transform translate-y-0',
-                  'x-transition:leave-end': 'opacity-0 transform -translate-y-2'
-                }}
-                class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2"
-              >
-                <div>
-                  <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('externalController')}</label>
-                  <input type="text" x-model="externalController" class="w-full px-4 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent" placeholder={t('externalControllerPlaceholder')} />
-                </div>
-                <div>
-                  <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('externalUiDownloadUrl')}</label>
-                  <input type="text" x-model="externalUiDownloadUrl" class="w-full px-4 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent" placeholder={t('externalUiDownloadUrlPlaceholder')} />
-                </div>
-              </div>
-          </div>
-          </div>
-
-  {/* Subconverter External Config */}
-  <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
-    <h3 class="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2 mb-2">
-      <i class="fas fa-file-export text-gray-400"></i>
-      {t('subconverterConfigTitle')}
-    </h3>
-    <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">{t('subconverterConfigDesc')}</p>
-    <div class="px-4 py-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
-      <p class="font-mono text-sm text-gray-600 dark:text-gray-400 break-all" x-text="getSubconverterUrl()"></p>
-    </div>
-    <div class="mt-3 flex justify-end">
-      <button
-        type="button"
-        x-on:click="copySubconverterUrl()"
-        class="px-4 py-2 rounded-lg transition-colors font-medium text-sm flex items-center gap-2"
-        x-bind:class="subconverterCopied ? 'bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400' : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'"
-      >
-        <i class="fas" x-bind:class="subconverterCopied ? 'fa-check' : 'fa-copy'"></i>
-        <span x-text={`subconverterCopied ? '${t('copiedSubconverterUrl')}' : '${t('copySubconverterUrl')}'`}></span>
-      </button>
-    </div>
-  </div>
-
-  {/* Base Config */ }
-  <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
-            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <h3 class="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
-                <i class="fas fa-file-code text-gray-400"></i>
-                {t('baseConfigSettings')}
-              </h3>
-              <select x-model="configType" class="px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700 text-sm font-medium text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent">
-                <option value="singbox">SingBox (JSON)</option>
-                <option value="clash">Clash (YAML)</option>
-                <option value="surge">Surge (JSON/INI)</option>
-              </select>
-          </div>
-            
-            <ValidatedTextarea
-              id="configEditor"
-              name="configEditor"
-              model="configEditor"
-              rows={5}
-              placeholder="Paste your custom config here..."
-              variant="mono"
-              containerClass="mt-0 group"
-              labelWrapperClass="flex items-center justify-end mb-2"
-              labelActionsWrapperClass="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
-              pasteLabel={t('paste')}
-              clearLabel={t('clear')}
-              validation={{
-                button: {
-                  key: 'validate-config',
-                  label: t('validateConfig'),
-                  className:
-                    'px-3 py-1 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded text-xs font-medium hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors flex items-center gap-2',
-                  attrs: {
-                    'x-on:click': 'validateBaseConfig()'
-                  }
-                },
-                success: {
-                  show: "configValidationState === 'success'",
-                  textExpr: 'configValidationMessage'
-                },
-                error: {
-                  show: "configValidationState === 'error'",
-                  textExpr: 'configValidationMessage'
-                }
-              }}
-              inlineActionsWrapperClass="absolute bottom-4 right-4 flex gap-2"
-              preserveLabelSpace={false}
-            />
-            
-            <div class="flex justify-end gap-3 mt-4">
-              <button 
-                type="button" 
-                x-on:click="saveBaseConfig()" 
-                x-bind:disabled="savingConfig"
-                class="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors font-medium text-sm disabled:opacity-70 disabled:cursor-not-allowed flex items-center gap-2"
-              >
-                <i class="fas" x-bind:class="savingConfig ? 'fa-spinner fa-spin' : 'fa-save'"></i>
-                <span x-text="savingConfig ? savingConfigText : saveConfigText">{t('saveConfig')}</span>
-              </button>
-              <button type="button" x-on:click="clearBaseConfig()" class="px-4 py-2 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors font-medium text-sm" >
-  { t('clearConfig') }
-              </button>
-          </div>
-          </div >
-
-  {/* User Agent */ }
-  <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
-            <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
-              <i class="fas fa-user-secret text-gray-400"></i>
-              {t('UASettings')}
-            </h3>
-            <input 
-              type="text" 
-              x-model="customUA" 
-              class="w-full px-4 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent" 
-              placeholder="curl/7.74.0" 
-            />
-          </div>
-        </div>
-
-  {/* Action Buttons */ }
-  <div class="flex flex-col gap-4">
-          <button
-            type="button"
-            x-on:click="parseNodes()"
-            x-bind:disabled="parsingNodes"
-            class="w-full py-3 px-6 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700 rounded-xl font-semibold hover:bg-gray-50 dark:hover:bg-gray-700 transition-all duration-200 flex items-center justify-center gap-2 shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            <i class="fas" x-bind:class="parsingNodes ? 'fa-spinner fa-spin' : 'fa-list-ul'"></i>
-            <span x-text="parsingNodes ? parsingNodesText : parseNodesText">{t('parseNodes')}</span>
-          </button>
-
-          <div class="flex flex-col sm:flex-row gap-4">
-          <button 
-            type="submit" 
-            class="flex-1 py-3.5 px-6 bg-gradient-to-r from-primary-600 to-primary-500 hover:from-primary-700 hover:to-primary-600 text-white rounded-xl font-bold shadow-lg shadow-primary-500/30 hover:shadow-primary-500/40 transform hover:-translate-y-0.5 transition-all duration-200 flex items-center justify-center gap-2"
-            x-bind:disabled="loading"
-          >
-            <i class="fas fa-sync-alt" x-bind:class="loading ? 'fa-spinner fa-spin' : 'fa-sync-alt'"></i>
-            <span x-text="loading ? processingText : convertText">{t('convert')}</span>
-          </button>
-
-  <button
-    type="button" 
-            x-on:click="clearAll()"
-class="px-6 py-3.5 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700 rounded-xl font-semibold hover:bg-gray-50 dark:hover:bg-gray-700 transition-all duration-200 flex items-center justify-center gap-2 shadow-sm"
-  >
-  <i class="fas fa-trash-alt"></i>
-{ t('clear') }
-          </button>
-        </div>
-
-          <button
-            type="button"
-            x-show="currentShortCode && extraNodes.length > 0"
-            x-cloak
-            x-on:click="continueWithCurrentLink()"
-            x-bind:disabled="continuing"
-            class="w-full py-3 px-6 bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-xl font-semibold hover:bg-amber-100 dark:hover:bg-amber-900/30 transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            <i class="fas" x-bind:class="continuing ? 'fa-spinner fa-spin' : 'fa-link'"></i>
-            <span>{t('continueWithCurrentLink')}</span>
-          </button>
-        </div>
-      </div>
-      </form>
-
-  {/* Parsed Nodes */}
-  <div x-cloak x-show="parsedNodes" {...{'x-transition:enter': 'transition ease-out duration-300', 'x-transition:enter-start': 'opacity-0 transform translate-y-4', 'x-transition:enter-end': 'opacity-100 transform translate-y-0'}} class="mt-8">
-    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
-      <div class="flex items-center justify-between gap-3 mb-4">
-        <h2 class="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
-          <span class="w-8 h-8 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400 flex items-center justify-center">
-            <i class="fas fa-list-ul text-sm"></i>
-          </span>
-          {t('parsedNodesTitle')}
-          <span class="text-sm font-normal text-gray-500 dark:text-gray-400" x-text="`(${parsedNodes?.length || 0})`"></span>
-        </h2>
-        <div class="flex items-center gap-2">
-          <button
-            type="button"
-            x-on:click="startAddNode()"
-            class="px-3 py-1.5 text-xs font-medium rounded-lg border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-primary-50 dark:hover:bg-primary-900/20 hover:text-primary-600 dark:hover:text-primary-400 transition-colors flex items-center gap-1"
-          >
-            <i class="fas fa-plus"></i>{t('addNode')}
-          </button>
-          <button type="button" x-on:click="parsedNodes = null" class="p-2 rounded-lg text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors" aria-label="close">
-            <i class="fas fa-times"></i>
-          </button>
-        </div>
-      </div>
-
-      <div x-show="addNodeOpen" x-cloak class="mb-4 p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 space-y-2">
-        <textarea
-          x-model="addNodeDraft"
-          rows={3}
-          placeholder={t('addNodePlaceholder')}
-          class="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white font-mono text-xs resize-y focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-        ></textarea>
-        <p x-show="addNodeError" x-text="addNodeError" class="text-xs text-red-500"></p>
-        <div class="flex gap-2">
-          <button
-            type="button"
-            x-on:click="confirmAddNode()"
-            x-bind:disabled="addingNode"
-            class="px-3 py-1.5 rounded-lg bg-primary-600 hover:bg-primary-700 text-white text-xs font-medium transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            <i class="fas" x-bind:class="addingNode ? 'fa-spinner fa-spin' : 'fa-check'"></i>
-            {t('addNodeConfirm')}
-          </button>
-          <button
-            type="button"
-            x-on:click="cancelAddNode()"
-            class="px-3 py-1.5 rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs font-medium hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
-          >
-            {t('addNodeCancel')}
-          </button>
-        </div>
-      </div>
-
-      <p x-show="parsedNodes && parsedNodes.length === 0" class="text-sm text-gray-500 dark:text-gray-400">{t('noNodesParsed')}</p>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        <template x-for="(node, index) in (parsedNodes || [])" x-bind:key="`${node.role}-${node.tag}-${index}`">
-          <div class="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 p-3">
-            <div class="flex items-center justify-between gap-2">
-              <span class="truncate text-sm font-medium text-gray-900 dark:text-white" x-text="node.tag"></span>
-              <span class="shrink-0 text-[11px] px-2 py-0.5 rounded-md bg-primary-50 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400" x-text="node.type"></span>
+      <form id="workbench" {...{'x-on:submit.prevent': 'submitForm'}} class="workbench" aria-label={t('workbenchEyebrow')}>
+        {/* Input panel */}
+        <div class="panel-input">
+          <div class="field-head">
+            <div class="field-title">
+              <label for="input" x-text={`chainMode ? ${JSON.stringify(t('chainFrontLabel'))} : ${JSON.stringify(t('shareUrls'))}`}>{t('shareUrls')}</label>
+              <span class="meta">TEXT / URL</span>
             </div>
-            <div class="mt-1 truncate font-mono text-xs text-gray-500 dark:text-gray-400" x-text="`${node.server}:${node.port}`"></div>
-            <div class="mt-2 flex flex-wrap items-center gap-1">
-              <span x-show="node.udp" class="text-[11px] px-1.5 py-0.5 rounded bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300">UDP</span>
-              <span x-show="node.role === 'front'" class="text-[11px] px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300">{t('nodeRoleFront')}</span>
-              <span x-show="node.role === 'back'" class="text-[11px] px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300">{t('nodeRoleBack')}</span>
-              <span x-show="overrides[node.tag]" class="text-[11px] px-1.5 py-0.5 rounded bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300">{t('nodeOverridden')}</span>
-              <span x-show="node.extra" class="text-[11px] px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300">{t('nodeAdded')}</span>
-              <div class="ml-auto flex gap-1">
+            <div class="field-tools">
+              <button
+                type="button"
+                class="text-btn"
+                title={t('paste')}
+                {...{'x-on:click': "navigator.clipboard.readText().then(text => input = text).catch(() => {})"}}
+              >
+                {t('paste')}
+              </button>
+              <button
+                type="button"
+                class="text-btn"
+                title={t('clear')}
+                {...{'x-on:click': "input = ''"}}
+                x-bind:disabled="!input"
+              >
+                {t('clear')}
+              </button>
+              <button
+                type="button"
+                class="text-btn danger"
+                title={t('clearAll')}
+                {...{'x-on:click': 'clearAll()'}}
+              >
+                {t('clearAll')}
+              </button>
+            </div>
+          </div>
+
+          <textarea
+            id="input"
+            name="input"
+            class="source-input"
+            rows="4"
+            spellcheck="false"
+            x-model="input"
+            placeholder={t('urlPlaceholder')}
+            aria-describedby="sourceStatus"
+            required
+          ></textarea>
+
+          <div class="source-status">
+            <span class="status" id="sourceStatus" x-bind:class="{'is-empty': !input || !input.trim()}">
+              <span class="dot" aria-hidden="true"></span>
+              <span x-text="getInputStatusText()">{t('waitingInput')}</span>
+            </span>
+            <button
+              type="button"
+              class="text-link"
+              {...{'x-on:click': 'parseNodes()'}}
+              x-bind:disabled="parsingNodes"
+            >
+              <span x-text={`parsingNodes ? ${JSON.stringify(t('parsingNodes'))} : ${JSON.stringify(t('parseNodes'))}`}>{t('parseNodes')}</span>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 8h9M9 4.5 12.5 8 9 11.5" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="chain-row">
+            <span>
+              <span class="chain-title">{t('chainMode')}</span>
+              <span class="chain-note">{t('chainModeTip')}</span>
+            </span>
+            <label class="switch">
+              <input type="checkbox" x-model="chainMode" aria-label={t('chainMode')} />
+              <span class="track"></span>
+            </label>
+          </div>
+
+          <div class="chain-panel" x-show="chainMode" x-cloak>
+            <div class="field-head">
+              <div class="field-title">
+                <label for="chainInput">{t('chainBackLabel')}</label>
+              </div>
+              <div class="field-tools">
                 <button
                   type="button"
-                  x-on:click="startUpdateNode(node)"
-                  class="text-[11px] px-2 py-0.5 rounded border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-primary-50 dark:hover:bg-primary-900/20 hover:text-primary-600 dark:hover:text-primary-400 transition-colors"
+                  class="text-btn"
+                  title={t('paste')}
+                  {...{'x-on:click': "navigator.clipboard.readText().then(text => chainInput = text).catch(() => {})"}}
                 >
-                  <i class="fas fa-rotate mr-1"></i>{t('updateNode')}
+                  {t('paste')}
                 </button>
                 <button
                   type="button"
+                  class="text-btn"
+                  title={t('clear')}
+                  {...{'x-on:click': "chainInput = ''"}}
+                  x-show="chainInput"
+                >
+                  {t('clear')}
+                </button>
+              </div>
+            </div>
+            <textarea
+              id="chainInput"
+              name="chainInput"
+              class="source-input"
+              rows="3"
+              spellcheck="false"
+              x-model="chainInput"
+              placeholder={t('urlPlaceholder')}
+            ></textarea>
+          </div>
+
+          <div class="tabs" role="tablist" aria-label={t('advancedSettings')}>
+            <button
+              class="tab"
+              type="button"
+              role="tab"
+              id="tab-rules"
+              aria-controls="panel-rules"
+              aria-selected="true"
+              x-bind:aria-selected="activeTab === 'rules'"
+              x-bind:tabindex="activeTab === 'rules' ? 0 : -1"
+              {...{'x-on:click': "activeTab = 'rules'"}}
+              {...{'x-on:keydown.arrow-right.prevent': 'cycleTab(1)', 'x-on:keydown.arrow-left.prevent': 'cycleTab(-1)'}}
+            >
+              {t('ruleSelection')}
+            </button>
+            <button
+              class="tab"
+              type="button"
+              role="tab"
+              id="tab-custom"
+              aria-controls="panel-custom"
+              aria-selected="false"
+              x-bind:aria-selected="activeTab === 'custom'"
+              x-bind:tabindex="activeTab === 'custom' ? 0 : -1"
+              {...{'x-on:click': "activeTab = 'custom'"}}
+              {...{'x-on:keydown.arrow-right.prevent': 'cycleTab(1)', 'x-on:keydown.arrow-left.prevent': 'cycleTab(-1)'}}
+            >
+              {t('customRulesSection')}
+            </button>
+            <button
+              class="tab"
+              type="button"
+              role="tab"
+              id="tab-advanced"
+              aria-controls="panel-advanced"
+              aria-selected="false"
+              x-bind:aria-selected="activeTab === 'advanced'"
+              x-bind:tabindex="activeTab === 'advanced' ? 0 : -1"
+              {...{'x-on:click': "activeTab = 'advanced'"}}
+              {...{'x-on:keydown.arrow-right.prevent': 'cycleTab(1)', 'x-on:keydown.arrow-left.prevent': 'cycleTab(-1)'}}
+            >
+              {t('advancedSettings')}
+            </button>
+          </div>
+
+          {/* Rule selection tab */}
+          <div class="tab-panel" id="panel-rules" role="tabpanel" aria-labelledby="tab-rules" x-show="activeTab === 'rules'">
+            <div class="preset-group" role="group" aria-label={t('ruleSelection')}>
+              {PRESET_ORDER.map((preset) => (
+                <button
+                  class={`preset${preset === 'minimal' ? ' active' : ''}`}
+                  type="button"
+                  key={preset}
+                  {...{'x-on:click': `selectPredefinedRule('${preset}')`}}
+                  x-bind:class={`{'active': selectedPredefinedRule === '${preset}'}`}
+                  x-bind:aria-pressed={`selectedPredefinedRule === '${preset}'`}
+                >
+                  {t(preset)}
+                </button>
+              ))}
+            </div>
+            <div class="rule-head">
+              <span class="rule-count" x-text="getRulesCountText()"></span>
+              <span class="preset-note" x-text="getPresetNoteText()"></span>
+            </div>
+            <div class="rule-grid">
+              {UNIFIED_RULES.map((rule) => (
+                <label class="rule" key={rule.name}>
+                  <input
+                    type="checkbox"
+                    value={rule.name}
+                    x-model="selectedRules"
+                    {...{'x-on:change': "selectedPredefinedRule = 'custom'"}}
+                  />
+                  <span>{t(`outboundNames.${rule.name}`)}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          {/* Custom rules tab */}
+          <div class="tab-panel" id="panel-custom" role="tabpanel" aria-labelledby="tab-custom" x-show="activeTab === 'custom'" x-cloak>
+            <CustomRules t={t} />
+          </div>
+
+          {/* Advanced settings tab */}
+          <div class="tab-panel" id="panel-advanced" role="tabpanel" aria-labelledby="tab-advanced" x-show="activeTab === 'advanced'" x-cloak>
+            <div class="adv-list">
+              <label class="adv-row">
+                <span>
+                  <strong>{t('groupByCountry')}</strong>
+                  <small>{t('groupByCountryTip')}</small>
+                </span>
+                <span class="switch">
+                  <input type="checkbox" x-model="groupByCountry" aria-label={t('groupByCountry')} />
+                  <span class="track"></span>
+                </span>
+              </label>
+              <label class="adv-row">
+                <span>
+                  <strong>{t('includeAutoSelect')}</strong>
+                  <small>{t('includeAutoSelectTip')}</small>
+                </span>
+                <span class="switch">
+                  <input type="checkbox" x-model="includeAutoSelect" aria-label={t('includeAutoSelect')} />
+                  <span class="track"></span>
+                </span>
+              </label>
+              <label class="adv-row">
+                <span>
+                  <strong>{t('enableClashUI')}</strong>
+                  <small>{t('enableClashUITip')}</small>
+                </span>
+                <span class="switch">
+                  <input type="checkbox" x-model="enableClashUI" aria-label={t('enableClashUI')} />
+                  <span class="track"></span>
+                </span>
+              </label>
+            </div>
+
+            <div class="adv-field" x-show="enableClashUI" x-cloak>
+              <div class="form-grid">
+                <label>
+                  <span class="field-label">{t('externalController')}</span>
+                  <input
+                    type="text"
+                    class="input"
+                    x-model="externalController"
+                    placeholder={t('externalControllerPlaceholder')}
+                  />
+                </label>
+                <label>
+                  <span class="field-label">{t('externalUiDownloadUrl')}</span>
+                  <input
+                    type="text"
+                    class="input"
+                    x-model="externalUiDownloadUrl"
+                    placeholder={t('externalUiDownloadUrlPlaceholder')}
+                  />
+                </label>
+              </div>
+            </div>
+
+            <div class="adv-field">
+              <label class="field-label" for="uaInput">{t('UASettings')}</label>
+              <input
+                id="uaInput"
+                type="text"
+                class="input"
+                x-model="customUA"
+                placeholder="curl/7.74.0"
+              />
+            </div>
+
+            <div class="adv-field">
+              <div class="subpanel-head">
+                <span class="subpanel-title">{t('baseConfigSettings')}</span>
+                <select class="input select-inline" x-model="configType" aria-label={t('baseConfigSettings')}>
+                  <option value="singbox">SingBox (JSON)</option>
+                  <option value="clash">Clash (YAML)</option>
+                  <option value="surge">Surge (JSON/INI)</option>
+                </select>
+              </div>
+              <textarea
+                id="configEditor"
+                name="configEditor"
+                class="input"
+                rows="4"
+                spellcheck="false"
+                x-model="configEditor"
+                placeholder="Paste your custom config here..."
+              ></textarea>
+              <div class="adv-actions">
+                <button type="button" class="text-btn" {...{'x-on:click': 'validateBaseConfig()'}}>{t('validateConfig')}</button>
+                <button type="button" class="text-btn danger" {...{'x-on:click': 'clearBaseConfig()'}}>{t('clearConfig')}</button>
+              </div>
+              <p class="field-error" x-show="configValidationState === 'error'" x-cloak x-text="configValidationMessage"></p>
+              <p class="field-success" x-show="configValidationState === 'success'" x-cloak x-text="configValidationMessage"></p>
+              <div class="adv-actions">
+                <button
+                  type="button"
+                  class="btn-outline"
+                  {...{'x-on:click': 'saveBaseConfig()'}}
+                  x-bind:disabled="savingConfig"
+                >
+                  <span x-text="savingConfig ? savingConfigText : saveConfigText">{t('saveConfig')}</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="adv-field">
+              <div class="subpanel">
+                <div class="subpanel-head">
+                  <span class="subpanel-title">{t('subconverterConfigTitle')}</span>
+                  <button
+                    type="button"
+                    class="text-btn"
+                    {...{'x-on:click': 'copySubconverterUrl()'}}
+                    x-text={`subconverterCopied ? ${JSON.stringify(t('copiedSubconverterUrl'))} : ${JSON.stringify(t('copySubconverterUrl'))}`}
+                  >{t('copySubconverterUrl')}</button>
+                </div>
+                <p class="hint-text">{t('subconverterConfigDesc')}</p>
+                <p class="mono-url" x-text="getSubconverterUrl()"></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="cta-row">
+            <button
+              type="submit"
+              class="btn-primary"
+              x-bind:disabled="loading"
+            >
+              <span x-text="loading ? processingText : generateText">{t('convert')}</span>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 8h9M9 4.5 12.5 8 9 11.5" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        {/* Output panel */}
+        <div class="panel-output" id="output-panel" aria-labelledby="outputTitle" x-data="{ copied: null }">
+          <div class="output-head">
+            <div>
+              <h2 id="outputTitle">{t('outputTitle')}</h2>
+              <div class="output-status">
+                <span class="dot" aria-hidden="true"></span>
+                <span x-show="!generatedLinks">{t('outputEmpty')}</span>
+                <span x-show="generatedLinks" x-cloak>{t('outputGenerated')}</span>
+              </div>
+            </div>
+            <div class="output-tools">
+              <button
+                type="button"
+                class="text-btn"
+                {...{'x-on:click': 'copyAllLinks()'}}
+                x-bind:disabled="!(shortenedLinks || generatedLinks)"
+                x-text={`allLinksCopied ? ${JSON.stringify(t('copiedAll'))} : ${JSON.stringify(t('copyAll'))}`}
+              >{t('copyAll')}</button>
+            </div>
+          </div>
+
+          <ul class="output-list">
+            {OUTPUT_FIELDS.map((field) => (
+              <li class="output-row" key={field.key}>
+                <div class="client">
+                  <span class="client-code">{field.code}</span>
+                  <span class="client-meta">{field.meta}</span>
+                </div>
+                <a
+                  class="link-url"
+                  x-bind:class={`{'is-empty': !(shortenedLinks || generatedLinks)}`}
+                  x-bind:href={`((shortenedLinks || generatedLinks)?.${field.key}) || '#'`}
+                  x-text={`((shortenedLinks || generatedLinks)?.${field.key}) || ${JSON.stringify(t('outputPlaceholder'))}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  {...{'x-on:click': "if (!(shortenedLinks || generatedLinks)) return false;"}}
+                ></a>
+                <div class="row-actions">
+                  <button
+                    type="button"
+                    class="icon-btn"
+                    aria-label={`${t('scanQRCode')} · ${field.code}`}
+                    title={t('scanQRCode')}
+                    x-bind:disabled="!(shortenedLinks || generatedLinks)"
+                    {...{'x-on:click': `openQr('${field.key}')`}}
+                  >
+                    {QR_ICON}
+                  </button>
+                  <button
+                    type="button"
+                    class="copy-btn"
+                    x-bind:class={`{'copied': copied === '${field.key}'}`}
+                    {...{'x-on:click': `navigator.clipboard.writeText(((shortenedLinks || generatedLinks) || {}).${field.key} || ''); copied = '${field.key}'; setTimeout(() => copied = null, 1600)`}}
+                    x-text={`copied === '${field.key}' ? ${JSON.stringify(t('copiedShort'))} : ${JSON.stringify(t('copy'))}`}
+                  >{t('copy')}</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <div class="shortcode-row">
+            <label for="customShortCode">{t('customShortCodeShort')}</label>
+            <input
+              id="customShortCode"
+              type="text"
+              class="shortcode-input"
+              x-model="customShortCode"
+              placeholder={t('customShortCodePlaceholder')}
+              autocomplete="off"
+            />
+            <span class="shortcode-hint">{t('shortCodeHint')}</span>
+            <button
+              type="button"
+              class="btn-outline"
+              {...{'x-on:click': 'shortenedLinks ? shortenedLinks = null : shortenLinks()'}}
+              x-bind:disabled="!shortenedLinks && (shortening || !generatedLinks)"
+            >
+              <span x-text="shortenedLinks ? showFullLinksText : (shortening ? shorteningText : shortenLinksText)">{t('shortenLinks')}</span>
+            </button>
+          </div>
+
+          <div class="run-summary" aria-label={t('runSummaryLabel')}>
+            <span><b>{t('summaryRule')}</b><span x-text="getSummaryRuleText()"></span></span>
+            <span>
+              <b>{t('summaryAutoSelect')}</b>
+              <span x-show="includeAutoSelect">{t('enabled')}</span>
+              <span x-show="!includeAutoSelect" x-cloak>{t('disabled')}</span>
+            </span>
+            <span>
+              <b>{t('summaryCountryGroup')}</b>
+              <span x-show="groupByCountry">{t('enabled')}</span>
+              <span x-show="!groupByCountry">{t('disabled')}</span>
+            </span>
+          </div>
+
+          <div class="output-note">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="8" cy="8" r="6" />
+              <path d="M8 7.3v3.4M8 5.2v.1" />
+            </svg>
+            <span>{t('outputNote')}</span>
+          </div>
+        </div>
+      </form>
+
+      {/* Parsed nodes */}
+      <section class="nodes-section" x-show="parsedNodes !== null" x-cloak aria-labelledby="nodesTitle">
+        <div class="section-head">
+          <div>
+            <h2 id="nodesTitle">{t('nodesPreviewTitle')}</h2>
+            <p class="section-sub">{t('nodesPreviewSub')}</p>
+          </div>
+          <div class="section-actions">
+            <button
+              type="button"
+              class="btn-outline"
+              x-show="currentShortCode && extraNodes.length > 0"
+              x-cloak
+              {...{'x-on:click': 'continueWithCurrentLink()'}}
+              x-bind:disabled="continuing"
+            >
+              <span x-text={`continuing ? ${JSON.stringify(t('processing'))} : ${JSON.stringify(t('continueWithCurrentLink'))}`}>{t('continueWithCurrentLink')}</span>
+            </button>
+            <span class="meta"><span x-text="parsedNodes?.length || 0"></span> NODES</span>
+            <button type="button" class="btn-outline" {...{'x-on:click': 'startAddNode()'}}>+ {t('addNode')}</button>
+          </div>
+        </div>
+
+        <div class="add-node-panel" x-show="addNodeOpen" x-cloak>
+          <label class="field-label" for="addNodeDraft">{t('addNode')}</label>
+          <textarea
+            id="addNodeDraft"
+            class="input"
+            rows="3"
+            x-model="addNodeDraft"
+            placeholder={t('addNodePlaceholder')}
+          ></textarea>
+          <p class="field-error" x-show="addNodeError" x-cloak x-text="addNodeError"></p>
+          <div class="adv-actions">
+            <button type="button" class="text-btn" {...{'x-on:click': 'cancelAddNode()'}}>{t('addNodeCancel')}</button>
+            <button
+              type="button"
+              class="btn-outline"
+              {...{'x-on:click': 'confirmAddNode()'}}
+              x-bind:disabled="addingNode"
+              x-text={`addingNode ? ${JSON.stringify(t('processing'))} : ${JSON.stringify(t('addNodeConfirm'))}`}
+            >{t('addNodeConfirm')}</button>
+          </div>
+        </div>
+
+        <p class="empty-state" x-show="parsedNodes && parsedNodes.length === 0">{t('noNodesParsed')}</p>
+
+        <div class="nodes-list" role="list">
+          <template x-for="(node, index) in (parsedNodes || [])" x-bind:key="index">
+            <div class="node-row" role="listitem">
+              <div class="node-name">
+                <span class="truncate" x-text="node.tag"></span>
+                <span class="node-badge" x-show="node.role === 'front'">{t('nodeRoleFront')}</span>
+                <span class="node-badge" x-show="node.role === 'back'">{t('nodeRoleBack')}</span>
+                <span class="node-badge" x-show="node.udp">UDP</span>
+                <span class="node-badge" x-show="overrides[node.tag]">{t('nodeOverridden')}</span>
+                <span class="node-badge" x-show="node.extra">{t('nodeAdded')}</span>
+              </div>
+              <span class="proto" x-text="node.type"></span>
+              <span class="node-addr" x-text="node.server + ':' + node.port"></span>
+              <div class="node-actions">
+                <button
+                  type="button"
+                  class="text-btn"
+                  {...{'x-on:click': 'startUpdateNode(node)'}}
+                >
+                  {t('updateNode')}
+                </button>
+                <button
+                  type="button"
+                  class="text-btn danger"
                   x-show="overrides[node.tag]"
-                  x-on:click="clearOverride(node.tag)"
-                  class="text-[11px] px-2 py-0.5 rounded border border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400 hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-600 dark:hover:text-red-400 transition-colors"
+                  {...{'x-on:click': 'clearOverride(node.tag)'}}
                 >
                   {t('clearOverride')}
                 </button>
               </div>
-            </div>
-
-            <div x-show="updatingNodeTag === node.tag" x-cloak class="mt-3 pt-3 border-t border-gray-200 dark:border-gray-700 space-y-2">
-              <input
-                type="text"
-                x-model="updateDraft"
-                placeholder={t('updateNodePlaceholder')}
-                class="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white font-mono text-xs focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-              />
-              <p x-show="updateError" x-text="updateError" class="text-xs text-red-500"></p>
-              <div class="flex gap-2">
-                <button
-                  type="button"
-                  x-on:click="confirmUpdateNode(node)"
-                  x-bind:disabled="updatingNode"
-                  class="px-3 py-1.5 rounded-lg bg-primary-600 hover:bg-primary-700 text-white text-xs font-medium transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-                >
-                  <i class="fas" x-bind:class="updatingNode ? 'fa-spinner fa-spin' : 'fa-check'"></i>
-                  {t('updateNodeConfirm')}
-                </button>
-                <button
-                  type="button"
-                  x-on:click="cancelUpdateNode()"
-                  class="px-3 py-1.5 rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs font-medium hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
-                >
-                  {t('updateNodeCancel')}
-                </button>
+              <div class="node-edit" x-show="updatingNodeTag === node.tag" x-cloak>
+                <input
+                  type="text"
+                  class="input"
+                  x-model="updateDraft"
+                  placeholder={t('updateNodePlaceholder')}
+                />
+                <p class="field-error" x-show="updateError" x-cloak x-text="updateError"></p>
+                <div class="adv-actions">
+                  <button type="button" class="text-btn" {...{'x-on:click': 'cancelUpdateNode()'}}>{t('updateNodeCancel')}</button>
+                  <button
+                    type="button"
+                    class="btn-outline"
+                    {...{'x-on:click': 'confirmUpdateNode(node)'}}
+                    x-bind:disabled="updatingNode"
+                    x-text={`updatingNode ? ${JSON.stringify(t('processing'))} : ${JSON.stringify(t('updateNodeConfirm'))}`}
+                  >{t('updateNodeConfirm')}</button>
+                </div>
               </div>
             </div>
-          </div>
-        </template>
-      </div>
-    </div>
-  </div>
-
-  {/* Results Section */ }
-  <div x-cloak x-show="generatedLinks" x-data="{ copied: null }" {...{'x-transition:enter': 'transition ease-out duration-500', 'x-transition:enter-start': 'opacity-0 transform translate-y-8', 'x-transition:enter-end': 'opacity-100 transform translate-y-0'}} class="mt-12">
-    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 mb-8 transition-all duration-300 hover:shadow-md">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-        <h2 class="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-          <span class="w-8 h-8 rounded-lg bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400 flex items-center justify-center">
-            <i class="fas fa-link text-sm"></i>
-          </span>
-          {t('subscriptionLinks')}
-        </h2>
-      </div>
-
-      <div x-show="chainMode" x-cloak class="mb-4 flex items-start gap-2 px-4 py-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-sm text-amber-700 dark:text-amber-300">
-        <i class="fas fa-info-circle mt-0.5"></i>
-        <span>{t('chainClashOnlyTip')}</span>
-      </div>
-
-      <div class="mt-6 space-y-4">
-        {LINK_FIELDS.map((field) => (
-          <div class="relative group" key={field.key}>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              {t(field.labelKey)}
-            </label>
-            <div class="flex gap-2">
-              <input
-                type="text"
-                readonly
-                x-bind:value={`shortenedLinks ? shortenedLinks?.${field.key} : generatedLinks?.${field.key}`}
-                class="w-full px-4 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 focus:ring-2 focus:border-transparent transition-all duration-200 font-mono text-sm"
-                x-bind:class="shortenedLinks ? 'text-primary-600 dark:text-primary-400 font-semibold focus:ring-primary-500' : 'text-gray-600 dark:text-gray-400 focus:ring-green-500'"
-              />
-              <button
-                type="button"
-                x-on:click={`navigator.clipboard.writeText((shortenedLinks || generatedLinks)?.${field.key}); copied = '${field.key}'; setTimeout(() => copied = null, 2000)`}
-                class="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-lg transition-colors duration-200 flex items-center justify-center gap-2"
-                x-bind:class={`{
-                  'hover:bg-green-100 dark:hover:bg-green-900/30 hover:text-green-600 dark:hover:text-green-400': !shortenedLinks,
-                  'hover:bg-primary-100 dark:hover:bg-primary-900/30 hover:text-primary-600 dark:hover:text-primary-400': shortenedLinks,
-                  'bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400': !shortenedLinks && copied === '${field.key}',
-                  'bg-primary-100 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400': shortenedLinks && copied === '${field.key}'
-                }`}
-              >
-                <i class="fas" x-bind:class={`copied === '${field.key}' ? 'fa-check' : 'fa-copy'`}></i>
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Shortening Controls */}
-      <div class="mt-6">
-        <div class="flex flex-col items-center gap-3">
-          <div class="w-full max-w-md">
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 text-center">
-              {t('customShortCode')} <span class="text-gray-400">({t('optional')})</span>
-            </label>
-            <input
-              type="text"
-              x-model="customShortCode"
-              placeholder={t('customShortCodePlaceholder')}
-              class="w-full px-4 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200 text-center"
-            />
-          </div>
+          </template>
         </div>
-        <div class="flex justify-center mt-4">
-          <button
-            type="button"
-            x-on:click="shortenedLinks ? shortenedLinks = null : shortenLinks()"
-            x-bind:disabled="!shortenedLinks && shortening"
-            class="px-6 py-3 rounded-xl font-semibold transition-all duration-200 flex items-center gap-2 shadow-lg"
-            x-bind:class="shortenedLinks
-              ? 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 shadow-sm'
-              : 'bg-gradient-to-r from-primary-600 to-primary-500 hover:from-primary-700 hover:to-primary-600 text-white shadow-primary-500/30 hover:shadow-primary-500/40 disabled:opacity-50 disabled:cursor-not-allowed'"
-          >
-            <i
-              class="fas"
-              x-bind:class="shortenedLinks ? 'fa-expand-alt' : (shortening ? 'fa-spinner fa-spin' : 'fa-compress-alt')"
-            ></i>
-            <span
-              x-text="shortenedLinks ? showFullLinksText : (shortening ? shorteningText : shortenLinksText)"
-            ></span>
-          </button>
+      </section>
+
+      {/* QR code modal */}
+      <div
+        class="qr-modal"
+        x-show="qrOpen"
+        x-cloak
+        {...{'x-on:click.self': 'closeQr()'}}
+        {...{'x-on:keydown.escape.window': 'closeQr()'}}
+      >
+        <div class="qr-card" role="dialog" aria-modal="true" aria-label={t('scanQRCode')}>
+          <div class="qr-head">
+            <span>{t('scanQRCode')}</span>
+            <button type="button" class="text-btn" {...{'x-on:click': 'closeQr()'}} aria-label="Close">×</button>
+          </div>
+          <div id="qr-container" class="qr-box"></div>
+          <p class="qr-url" x-text="qrLink"></p>
         </div>
       </div>
-    </div>
-  </div>
 
-  <script dangerouslySetInnerHTML={{ __html: scriptContent }} />
+      <script dangerouslySetInnerHTML={{ __html: scriptContent }} />
     </div>
   );
 };
