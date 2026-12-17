@@ -436,17 +436,20 @@ export const Layout = (props) => {
           .add-node-panel { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel-2); }
           .add-node-panel .input { background: var(--panel); }
           .add-node-panel .adv-actions { margin-top: 0; }
-          .nodes-list { overflow: hidden; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
-          .node-row { display: grid; grid-template-columns: minmax(140px,1fr) 130px minmax(180px,1.5fr) auto; align-items: center; gap: 14px; padding: 13px 17px; border-bottom: 1px solid var(--line); font-size: 11.5px; transition: background .15s; }
-          .node-row:hover { background: var(--panel-2); }
-          .node-row:last-child { border-bottom: 0; }
-          .node-name { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; min-width: 0; color: var(--ink); font-weight: 650; }
-          .node-name .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-          .proto { justify-self: start; padding: 3px 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--field); color: var(--muted); font-family: var(--mono); font-size: 9px; font-weight: 650; letter-spacing: .025em; text-transform: uppercase; }
-          .node-addr { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-family: var(--mono); font-size: 10.5px; }
-          .node-actions { display: flex; align-items: center; justify-content: flex-end; gap: 2px; }
+          .nodes-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; overflow: visible; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+          .node-row { display: flex; flex-direction: column; gap: 7px; min-width: 0; padding: 12px 13px 9px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel); box-shadow: 0 4px 14px rgba(30, 43, 80, .035); font-size: 11.5px; transition: border-color .15s, box-shadow .15s; }
+          .node-row:hover { border-color: var(--line-strong); box-shadow: 0 6px 18px rgba(30, 43, 80, .06); }
+          .node-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+          .node-name { min-width: 0; color: var(--ink); font-weight: 650; }
+          .node-name.truncate { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+          .proto { flex: none; padding: 3px 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--field); color: var(--muted); font-family: var(--mono); font-size: 9px; font-weight: 650; letter-spacing: .025em; text-transform: uppercase; }
+          .node-addr { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-family: var(--mono); font-size: 10px; }
+          .node-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: auto; padding-top: 1px; }
+          .node-badges { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+          .node-actions { display: flex; align-items: center; flex: none; gap: 0; margin-left: auto; }
+          .node-actions .text-btn { padding: 4px 6px; font-size: 10.5px; }
           .node-badge { padding: 2px 6px; border: 1px solid rgba(19,139,123,.25); border-radius: 5px; background: var(--teal-soft); color: var(--teal); font-size: 9px; font-weight: 650; line-height: 1.5; white-space: nowrap; }
-          .node-edit { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px dashed var(--line); }
+          .node-edit { display: flex; flex-direction: column; gap: 7px; padding-top: 8px; margin-top: 2px; border-top: 1px dashed var(--line); }
           .node-edit .adv-actions { margin-top: 0; }
 
           /* QR modal */
@@ -510,11 +513,7 @@ export const Layout = (props) => {
             .brand-tag { display: none; }
             .nav { gap: 1px; }
             .nav-link { padding: 7px 7px; font-size: 12px; }
-            .node-row { grid-template-columns: minmax(0,1fr) auto; gap: 6px 12px; padding: 12px 14px; }
-            .node-addr { grid-column: 1 / -1; padding-left: 25px; }
-            .proto { grid-column: 1; grid-row: 2; margin-left: 25px; }
-            .node-actions { grid-column: 2; grid-row: 1 / span 2; }
-            .node-edit { grid-column: 1 / -1; }
+            .nodes-list { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
             .section-actions .meta { display: none; }
           }
           @media (max-width: 560px) {
