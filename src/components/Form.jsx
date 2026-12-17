@@ -5,10 +5,10 @@ import { CustomRules } from './CustomRules.jsx';
 import { formLogicFn } from './formLogic.js';
 
 const OUTPUT_FIELDS = [
-  { key: 'singbox', code: 'Sing-Box', meta: 'JSON · 1.12+' },
-  { key: 'clash', code: 'Clash', meta: 'YAML · Mihomo' },
-  { key: 'surge', code: 'Surge', meta: 'INI · Surge 5' },
-  { key: 'xray', code: 'Xray', meta: 'Base64 · URI' }
+  { key: 'singbox', code: 'Sing-Box', icon: '/icons/singbox.png', meta: 'JSON · 1.12+' },
+  { key: 'clash', code: 'Clash', icon: '/icons/clash.png', meta: 'YAML · Mihomo' },
+  { key: 'surge', code: 'Surge', icon: '/icons/surge.png', meta: 'INI · Surge 5' },
+  { key: 'xray', code: 'Xray', icon: '/icons/xray.png', meta: 'Base64 · URI' }
 ];
 
 const PRESET_ORDER = ['minimal', 'balanced', 'comprehensive', 'custom'];
@@ -464,7 +464,9 @@ export const Form = (props) => {
             {OUTPUT_FIELDS.map((field) => (
               <li class="output-row" key={field.key}>
                 <div class="client">
-                  <span class="client-code">{field.code}</span>
+                  <span class="client-logo" title={field.code}>
+                    <img src={field.icon} alt={field.code} width="22" height="22" loading="lazy" decoding="async" />
+                  </span>
                   <span class="client-meta">{field.meta}</span>
                 </div>
                 <a

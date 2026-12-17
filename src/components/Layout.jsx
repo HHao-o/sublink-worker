@@ -400,17 +400,15 @@ export const Layout = (props) => {
           .output-tools .text-btn:hover { background: var(--accent-soft); }
           .output-list { list-style: none; margin: 0; padding: 0; border: 0; }
           .output-row {
-            display: grid; grid-template-columns: 104px minmax(0,1fr) auto; align-items: center; gap: 12px;
+            display: grid; grid-template-columns: 122px minmax(0,1fr) auto; align-items: center; gap: 12px;
             margin-bottom: 9px; padding: 12px 11px; border: 1px solid var(--line); border-radius: 11px;
             background: var(--panel-2); transition: border-color .16s, background .16s;
           }
           .output-row:hover { border-color: var(--line-strong); }
-          .client { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-left: 10px; border-left: 3px solid var(--accent); }
-          .output-row:nth-child(2) .client { border-left-color: #279B82; }
-          .output-row:nth-child(3) .client { border-left-color: #D28B3F; }
-          .output-row:nth-child(4) .client { border-left-color: #8C6AE8; }
-          .client-code { font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: .025em; line-height: 1.35; color: var(--ink); text-transform: uppercase; }
-          .client-meta { font-family: var(--mono); font-size: 9px; color: var(--faint); white-space: nowrap; }
+          .client { display: flex; align-items: center; gap: 7px; min-width: 0; }
+          .client-logo { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border: 1px solid var(--line); border-radius: 7px; background: #fff; overflow: hidden; }
+          .client-logo img { display: block; width: 22px; height: 22px; object-fit: contain; }
+          .client-meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: var(--mono); font-size: 9px; color: var(--faint); white-space: nowrap; }
           .link-url { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--teal); font-family: var(--mono); font-size: 10.5px; text-decoration: none; }
           .link-url:hover { text-decoration: underline; text-underline-offset: 3px; }
           .link-url.is-empty { color: var(--faint); pointer-events: none; text-decoration: none; }
@@ -548,8 +546,8 @@ export const Layout = (props) => {
             .shell { padding-left: 24px; padding-right: 24px; }
             .workbench { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 14px; }
             .panel-input, .panel-output { padding: 21px 20px; }
-            .output-row { grid-template-columns: 90px minmax(0,1fr) auto; gap: 8px; }
-            .client { padding-left: 8px; }
+            .output-row { grid-template-columns: 112px minmax(0,1fr) auto; gap: 8px; }
+            .client { padding-left: 0; }
           }
           @media (max-width: 820px) {
             .workbench { grid-template-columns: 1fr; }
@@ -588,7 +586,7 @@ export const Layout = (props) => {
             .rule-grid { gap: 6px; }
             .rule { padding: 7px 8px; font-size: 10.5px; }
             .output-row { grid-template-columns: minmax(0,1fr) auto; gap: 7px 9px; padding: 11px; }
-            .client { grid-column: 1 / -1; flex-direction: row; align-items: baseline; gap: 8px; padding-left: 8px; }
+            .client { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 8px; padding-left: 0; }
             .link-url { grid-column: 1; font-size: 10px; }
             .row-actions { grid-column: 2; grid-row: 2; }
             .copy-btn { padding: 0 8px; }

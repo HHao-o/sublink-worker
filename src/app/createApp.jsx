@@ -695,6 +695,24 @@ export function createApp(bindings = {}) {
         }
     });
 
+    const PUBLIC_ICONS = new Set([
+        '/icons/singbox.png',
+        '/icons/clash.png',
+        '/icons/surge.png',
+        '/icons/xray.png'
+    ]);
+    app.get('/icons/:file', async (c) => {
+        if (!PUBLIC_ICONS.has(c.req.path) || !runtime.assetFetcher) {
+            return c.notFound();
+        }
+        try {
+            return await runtime.assetFetcher(c.req.raw);
+        } catch (error) {
+            runtime.logger.warn('Asset fetch failed', error);
+            return c.notFound();
+        }
+    });
+
     return app;
 }
 
