@@ -138,6 +138,7 @@ export const formLogicFn = (t) => {
             allLinksCopied: false,
             qrOpen: false,
             qrLink: '',
+            rawOpenIndex: null,
 
             init() {
                 // Load translations
@@ -254,6 +255,10 @@ export const formLogicFn = (t) => {
 
             toggleRulesCollapsed() {
                 this.rulesCollapsed = !this.rulesCollapsed;
+            },
+
+            toggleRawNode(index) {
+                this.rawOpenIndex = this.rawOpenIndex === index ? null : index;
             },
 
             getPresetLabel() {
@@ -783,7 +788,8 @@ export const formLogicFn = (t) => {
                             extra: combinedExtra || undefined,
                             overrides: Object.keys(resolvedOverrides || {}).length > 0
                                 ? resolvedOverrides
-                                : undefined
+                                : undefined,
+                            includeRaw: true
                         })
                     });
                     if (!res.ok) {
@@ -791,6 +797,7 @@ export const formLogicFn = (t) => {
                     }
                     const data = await res.json();
                     this.parsedNodes = Array.isArray(data?.proxies) ? data.proxies : [];
+                    this.rawOpenIndex = null;
                     this.$nextTick(() => {
                         const section = document.getElementById('node-preview');
                         if (section) {
@@ -862,7 +869,8 @@ export const formLogicFn = (t) => {
                                 type: parsed[0].type,
                                 server: parsed[0].server,
                                 port: parsed[0].port,
-                                udp: parsed[0].udp
+                                udp: parsed[0].udp,
+                                raw: draft
                             };
                             this.parsedNodes = next;
                         }

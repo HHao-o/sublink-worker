@@ -44,6 +44,11 @@ describe('formLogic toString fix', () => {
     expect(data.selectedRules).toEqual(['minimal-rule']);
     data.toggleRulesCollapsed();
     expect(data.rulesCollapsed).toBe(false);
+    expect(data.rawOpenIndex).toBe(null);
+    data.toggleRawNode(2);
+    expect(data.rawOpenIndex).toBe(2);
+    data.toggleRawNode(2);
+    expect(data.rawOpenIndex).toBe(null);
   });
 
   it('keeps the chain parameter in the query string shared by all four links', () => {

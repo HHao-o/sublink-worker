@@ -591,7 +591,20 @@ export const Form = (props) => {
             <div class="node-row" role="listitem">
               <div class="node-top">
                 <span class="node-name truncate" x-text="node.tag"></span>
-                <span class="proto" x-text="node.type"></span>
+                <div class="node-head-actions">
+                  <span class="proto" x-text="node.type"></span>
+                  <button
+                    type="button"
+                    class="raw-btn"
+                    x-show="node.raw"
+                    x-cloak
+                    x-bind:class="{'active': rawOpenIndex === index}"
+                    x-bind:aria-expanded="rawOpenIndex === index ? 'true' : 'false'"
+                    {...{'x-on:click': 'toggleRawNode(index)'}}
+                  >
+                    {t('rawNodeButton')}
+                  </button>
+                </div>
               </div>
               <div class="node-foot">
                 <span class="node-addr" x-text="node.server + ':' + node.port"></span>
@@ -638,6 +651,10 @@ export const Form = (props) => {
                     x-text={`updatingNode ? ${JSON.stringify(t('processing'))} : ${JSON.stringify(t('updateNodeConfirm'))}`}
                   >{t('updateNodeConfirm')}</button>
                 </div>
+              </div>
+              <div class="raw-popover" x-show="rawOpenIndex === index && node.raw" x-cloak>
+                <span class="raw-popover-label">{t('rawNodeLabel')}</span>
+                <p class="raw-link" x-text="node.raw"></p>
               </div>
             </div>
           </template>

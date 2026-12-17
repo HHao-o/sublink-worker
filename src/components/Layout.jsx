@@ -445,9 +445,16 @@ export const Layout = (props) => {
           .add-node-panel .input { background: var(--panel); }
           .add-node-panel .adv-actions { margin-top: 0; }
           .nodes-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; overflow: visible; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
-          .node-row { display: flex; flex-direction: column; gap: 7px; min-width: 0; padding: 12px 13px 9px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel); box-shadow: 0 4px 14px rgba(30, 43, 80, .035); font-size: 11.5px; transition: border-color .15s, box-shadow .15s; }
+          .node-row { position: relative; display: flex; flex-direction: column; gap: 7px; min-width: 0; padding: 12px 13px 9px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel); box-shadow: 0 4px 14px rgba(30, 43, 80, .035); font-size: 11.5px; transition: border-color .15s, box-shadow .15s; }
           .node-row:hover { border-color: var(--line-strong); box-shadow: 0 6px 18px rgba(30, 43, 80, .06); }
-          .node-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+          .node-top { display: flex; align-items: center; justify-content: space-between; gap: 7px; min-width: 0; }
+          .node-head-actions { display: flex; align-items: center; flex: none; gap: 5px; }
+          .raw-btn { height: 22px; padding: 0 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--muted); font-size: 9.5px; font-weight: 650; line-height: 1; white-space: nowrap; cursor: pointer; transition: color .16s, border-color .16s, background .16s; }
+          .raw-btn:hover, .raw-btn.active { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+          .raw-popover { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); z-index: 30; display: flex; flex-direction: column; gap: 4px; padding: 9px 11px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--panel); box-shadow: 0 10px 28px rgba(15, 25, 50, .18); }
+          .raw-popover::after { content: ""; position: absolute; left: 20px; top: 100%; width: 9px; height: 9px; background: var(--panel); border-right: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); transform: translateY(-50%) rotate(45deg); pointer-events: none; }
+          .raw-popover-label { color: var(--faint); font-size: 9px; font-weight: 600; letter-spacing: .02em; }
+          .raw-link { margin: 0; max-height: 112px; overflow-y: auto; color: var(--ink); font-family: var(--mono); font-size: 10px; line-height: 1.55; word-break: break-all; overflow-wrap: anywhere; user-select: text; }
           .node-name { min-width: 0; color: var(--ink); font-weight: 650; }
           .node-name.truncate { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
           .proto { flex: none; padding: 3px 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--field); color: var(--muted); font-family: var(--mono); font-size: 9px; font-weight: 650; letter-spacing: .025em; text-transform: uppercase; }

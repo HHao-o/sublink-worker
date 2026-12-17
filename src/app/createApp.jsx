@@ -256,6 +256,7 @@ export function createApp(bindings = {}) {
             }
             const ua = body?.ua || getRequestHeader(c.req, 'User-Agent') || DEFAULT_USER_AGENT;
             const lang = c.get('lang');
+            const includeRaw = body?.includeRaw === true;
 
             const builder = new ClashConfigBuilder(config, [], [], null, lang, ua);
             const overrides = body?.overrides && typeof body.overrides === 'object' && !Array.isArray(body.overrides)
@@ -303,16 +304,25 @@ export function createApp(bindings = {}) {
             const chainMode = typeof chain === 'string' && chain.trim() !== '';
             const summarize = (items, role, source) => items
                 .filter(item => item?.tag)
-                .map(item => ({
-                    tag: item.tag,
-                    type: item.type,
-                    server: item.server,
-                    port: item.server_port,
-                    udp: item.udp === true,
-                    role: chainMode ? role : null,
-                    line: lineIndexFor(source, item.tag),
-                    extra: role === 'back' && extraTags.has(item.tag)
-                }));
+                .map(item => {
+                    const summary = {
+                        tag: item.tag,
+                        type: item.type,
+                        server: item.server,
+                        port: item.server_port,
+                        udp: item.udp === true,
+                        role: chainMode ? role : null,
+                        line: lineIndexFor(source, item.tag),
+                        extra: role === 'back' && extraTags.has(item.tag)
+                    };
+                    if (includeRaw) {
+                        const raw = builder.rawLinks.get(item);
+                        if (raw) {
+                            summary.raw = raw;
+                        }
+                    }
+                    return summary;
+                });
 
             return c.json({
                 proxies: [

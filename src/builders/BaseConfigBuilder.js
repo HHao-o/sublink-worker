@@ -48,6 +48,10 @@ export class BaseConfigBuilder {
         this.providerNodeNames = [];  // node names from provider subscriptions, for country enumeration only
         this.autoProviderDescriptors = undefined;
         this.subscriptionUserinfo = undefined;
+        // Maps parsed IR items back to the share link they came from, for the
+        // node preview's "original link" popover. Kept off the IR objects so
+        // it can never leak into generated client configs.
+        this.rawLinks = new WeakMap();
     }
 
     async build() {
@@ -94,7 +98,15 @@ export class BaseConfigBuilder {
                 continue;
             }
             const parsed = await ProxyParser.parse(replacement, this.userAgent);
-            result.push(parsed?.tag ? { ...parsed, tag: item.tag } : item);
+            if (parsed?.tag) {
+                const replaced = { ...parsed, tag: item.tag };
+                if (typeof replacement === 'string' && replacement.trim() !== '') {
+                    this.rawLinks.set(replaced, replacement.trim());
+                }
+                result.push(replaced);
+            } else {
+                result.push(item);
+            }
         }
         return result;
     }
@@ -111,7 +123,13 @@ export class BaseConfigBuilder {
     async parseInputItems(input, { allowProvider = true, applyOverrides = true } = {}) {
         const text = input || '';
         const parsedItems = [];
-        const sanitizeItems = (items) => items.map(item => sanitizeProxyNode(item)).filter(Boolean);
+        const sanitizeItems = (items) => items.map(item => {
+            const sanitized = sanitizeProxyNode(item);
+            if (sanitized && sanitized !== item && this.rawLinks.has(item)) {
+                this.rawLinks.set(sanitized, this.rawLinks.get(item));
+            }
+            return sanitized;
+        }).filter(Boolean);
 
         // Try to parse the entire input as a config format (Sing-Box JSON or Clash YAML)
         const directResult = parseSubscriptionContent(text);
@@ -221,6 +239,9 @@ export class BaseConfigBuilder {
                                     } else if (typeof item === 'string') {
                                         const subResult = await ProxyParser.parse(item, this.userAgent);
                                         if (subResult) {
+                                            if (item.trim() !== '') {
+                                                this.rawLinks.set(subResult, item.trim());
+                                            }
                                             parsedItems.push(subResult);
                                         }
                                     }
@@ -256,11 +277,17 @@ export class BaseConfigBuilder {
                         } else if (typeof item === 'string') {
                             const subResult = await ProxyParser.parse(item, this.userAgent);
                             if (subResult) {
+                                if (item.trim() !== '') {
+                                    this.rawLinks.set(subResult, item.trim());
+                                }
                                 parsedItems.push(subResult);
                             }
                         }
                     }
                 } else if (result) {
+                    if (trimmedUrl !== '') {
+                        this.rawLinks.set(result, trimmedUrl);
+                    }
                     parsedItems.push(result);
                 }
             }
