@@ -434,7 +434,7 @@ export const Layout = (props) => {
           .output-note svg { width: 14px; height: 14px; margin-top: 1px; flex: none; color: var(--teal); }
 
           /* Parsed nodes */
-          .nodes-section { margin-top: 28px; }
+          .nodes-section { margin-top: 28px; scroll-margin-top: 86px; }
           .section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
           .section-head h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -.02em; color: var(--ink); }
           .section-sub { margin: 4px 0 0; color: var(--muted); font-size: 11.5px; }

@@ -791,6 +791,12 @@ export const formLogicFn = (t) => {
                     }
                     const data = await res.json();
                     this.parsedNodes = Array.isArray(data?.proxies) ? data.proxies : [];
+                    this.$nextTick(() => {
+                        const section = document.getElementById('node-preview');
+                        if (section) {
+                            section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }
+                    });
                 } catch (error) {
                     console.error('Failed to parse nodes:', error);
                     alert(window.APP_TRANSLATIONS.parseNodesFailed || '解析失败');

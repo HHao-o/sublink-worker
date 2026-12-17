@@ -540,7 +540,7 @@ export const Form = (props) => {
       </form>
 
       {/* Parsed nodes */}
-      <section class="nodes-section" x-show="parsedNodes !== null" x-cloak aria-labelledby="nodesTitle">
+      <section class="nodes-section" id="node-preview" x-show="parsedNodes !== null" x-cloak aria-labelledby="nodesTitle">
         <div class="section-head">
           <div>
             <h2 id="nodesTitle">{t('nodesPreviewTitle')}</h2>
