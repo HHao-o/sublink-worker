@@ -135,6 +135,43 @@ describe('node preview selection', () => {
         expect(clash['proxy-providers']).toBeUndefined();
     });
 
+    it('drops upstream groups that a node selection leaves empty', async () => {
+        const remoteYaml = `proxies:
+  - name: node-a
+    type: ss
+    server: 1.1.1.1
+    port: 443
+    cipher: aes-128-gcm
+    password: p
+  - name: node-b
+    type: ss
+    server: 2.2.2.2
+    port: 443
+    cipher: aes-128-gcm
+    password: p
+proxy-groups:
+  - name: "🇭🇰 香港节点"
+    type: url-test
+    proxies:
+      - node-b
+  - name: "Mixed Group"
+    type: url-test
+    proxies:
+      - node-a
+      - node-b`;
+        vi.stubGlobal('fetch', vi.fn(async () => new Response(remoteYaml, { status: 200 })));
+        const app = createApp(runtime());
+        const selected = encodeURIComponent(selection({ back: { selected: [0], total: 2 } }));
+
+        const res = await app.request(`http://x/clash?config=${encodeURIComponent('https://sub.example.com/clash')}&selected=${selected}`);
+        expect(res.status).toBe(200);
+        const clash = yaml.load(await res.text());
+        expect(clash.proxies.map(proxy => proxy.name)).toEqual(['node-a']);
+        expect(clash['proxy-groups'].find(group => group.name === '🇭🇰 香港节点')).toBeUndefined();
+        const mixedGroup = clash['proxy-groups'].find(group => group.name === 'Mixed Group');
+        expect(mixedGroup.proxies).toEqual(['node-a']);
+    });
+
     it('ignores malformed selection and keeps all nodes when none is selected', async () => {
         const app = createApp(runtime());
         const config = encodeURIComponent(LINKS);

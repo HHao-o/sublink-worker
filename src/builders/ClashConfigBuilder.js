@@ -736,7 +736,19 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
                     newGroup.use = newGroup.use.filter(p => allProviderNames.has(p));
                 }
 
-                if ((newGroup.proxies?.length > 0) || (newGroup.use?.length > 0) || newGroup.type) {
+                // A node selection can leave an upstream group (for example a
+                // per-country url-test group) without any selected members.
+                // Such groups cannot be valid in the output, but dropping them
+                // is right here: the subset intentionally excludes their nodes,
+                // whereas an explicitly empty group in the input still has to
+                // fail validation below.
+                const hadMembers = (userGroup.proxies?.length > 0) || (userGroup.use?.length > 0);
+                const hasMembers = (newGroup.proxies?.length > 0) || (newGroup.use?.length > 0);
+                if (this.nodeSelection && hadMembers && !hasMembers) {
+                    return;
+                }
+
+                if (hasMembers || newGroup.type) {
                     this.config['proxy-groups'].push(newGroup);
                 }
             }
