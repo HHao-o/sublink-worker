@@ -74,7 +74,12 @@ function parseFlag(value) {
 }
 
 export function isBareSocks(input) {
-    return /^(?:[^@\s]+@)?(?:\[[a-f\d:.]+\]|[^:/@\s]+):\d+(?::[^{}\r\n]*)?(?:\{[^{}\r\n]*\})?$/i.test(input.trim());
+    const text = input.trim();
+    // Any explicit scheme is dispatched by ProxyParser itself. Letting a
+    // bracketed IPv6 host fall into the bare-socks pattern misclassifies
+    // URIs such as hysteria2://...@[2001:db8::1]:443 as SOCKS.
+    if (text.includes('://')) return false;
+    return /^(?:[^@\s]+@)?(?:\[[a-f\d:.]+\]|[^:/@\s]+):\d+(?::[^{}\r\n]*)?(?:\{[^{}\r\n]*\})?$/i.test(text);
 }
 
 export function parseSocks(input) {

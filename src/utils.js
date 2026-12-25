@@ -482,12 +482,22 @@ export function parseUrlParams(url) {
 	return { addressPart, params, name };
 }
 
+// Rich-text copies (Telegram, chat apps, wikis) can turn a bare hostname into
+// "host (https://host/)" markup. Keep only the hostname so one pasted node does
+// not fail TLS verification or SNI matching.
+export function normalizeTlsServerName(value) {
+	if (typeof value !== 'string') {
+		return value;
+	}
+	return value.trim().replace(/^([a-z0-9.-]+)\s+\((?:https?:)?\/\/\1\/?\)$/i, '$1');
+}
+
 export function createTlsConfig(params) {
 	let tls = { enabled: false };
 	if (params.security && params.security !== 'none') {
 		tls = {
 			enabled: true,
-			server_name: params.sni || params.host,
+			server_name: normalizeTlsServerName(params.sni || params.host),
 			insecure: parseInsecureParam(params),
 			// utls: {
 			//   enabled: true,
