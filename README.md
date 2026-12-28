@@ -61,7 +61,7 @@ For local development, run `npx wrangler pages dev public --kv SUBLINK_KV`.
 ## ✨ Features
 
 ### Supported Protocols
-ShadowSocks • VMess • VLESS • Hysteria2 • Trojan • TUIC • AnyTLS • SOCKS5
+ShadowSocks • VMess • VLESS • Hysteria2 • Trojan • TUIC • AnyTLS • SOCKS5 • HTTP/HTTPS Proxy (`http-proxy://`, `https-proxy://`)
 
 ### Client Support
 Sing-Box • Clash • Xray/V2Ray • Surge

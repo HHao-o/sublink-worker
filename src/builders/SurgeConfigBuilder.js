@@ -135,6 +135,23 @@ export class SurgeConfigBuilder extends BaseConfigBuilder {
                     surgeProxy += `, udp-relay-mode=${proxy.udp_relay_mode}`;
                 }
                 break;
+            case 'http': {
+                const tlsEnabled = !!proxy.tls?.enabled;
+                surgeProxy = `${proxy.tag} = ${tlsEnabled ? 'https' : 'http'}, ${proxy.server}, ${proxy.server_port}`;
+                if (proxy.username) {
+                    surgeProxy += `, username=${proxy.username}`;
+                }
+                if (proxy.password) {
+                    surgeProxy += `, password=${proxy.password}`;
+                }
+                if (tlsEnabled && proxy.tls.server_name && proxy.tls.server_name !== proxy.server) {
+                    surgeProxy += `, sni=${proxy.tls.server_name}`;
+                }
+                if (tlsEnabled && proxy.tls.insecure) {
+                    surgeProxy += ', skip-cert-verify=true';
+                }
+                break;
+            }
             default:
                 surgeProxy = `# ${proxy.tag} - Unsupported proxy type: ${proxy.type}`;
         }

@@ -6,6 +6,7 @@ import { parseTrojan } from './protocols/trojanParser.js';
 import { parseTuic } from './protocols/tuicParser.js';
 import { parseAnytls } from './protocols/anytlsParser.js';
 import { isBareSocks, parseSocks } from './protocols/socksParser.js';
+import { parseHttpProxy } from './protocols/httpProxyParser.js';
 import { fetchSubscription } from './subscription/httpSubscriptionFetcher.js';
 import { sanitizeProxyNode } from '../utils.js';
 
@@ -20,6 +21,8 @@ const protocolParsers = {
     hy2: parseHysteria2,
     http: fetchSubscription,
     https: fetchSubscription,
+    'http-proxy': parseHttpProxy,
+    'https-proxy': parseHttpProxy,
     trojan: parseTrojan,
     tuic: parseTuic,
     anytls: parseAnytls,

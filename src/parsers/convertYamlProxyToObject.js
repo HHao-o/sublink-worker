@@ -281,6 +281,28 @@ export function convertYamlProxyToObject(p) {
                 tls
             };
         }
+        case 'http':
+        case 'https': {
+            const tlsEnabled = type === 'https' || !!p.tls;
+            return {
+                tag: name,
+                type: 'http',
+                server: p.server,
+                server_port: parseInt(p.port),
+                ...(p.username ? { username: p.username } : {}),
+                ...(p.password ? { password: p.password } : {}),
+                udp: false,
+                ...(p.headers ? { headers: p.headers } : {}),
+                ...(p.path ? { path: p.path } : {}),
+                tls: {
+                    enabled: tlsEnabled,
+                    ...(tlsEnabled && (p.sni || p.servername)
+                        ? { server_name: p.sni || p.servername }
+                        : {}),
+                    ...(tlsEnabled ? { insecure: !!p['skip-cert-verify'] } : {})
+                }
+            };
+        }
         case 'socks':
         case 'socks5':
         case 'socks4':

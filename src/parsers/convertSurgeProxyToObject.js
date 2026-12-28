@@ -186,9 +186,23 @@ export function convertSurgeProxyToObject(line) {
             };
 
         case 'http':
-        case 'https':
-            // Skip HTTP/HTTPS proxy types
-            return null;
+        case 'https': {
+            const tlsEnabled = type === 'https' || parseBool(params.tls);
+            return {
+                tag,
+                type: 'http',
+                server,
+                server_port: port,
+                ...(params.username ? { username: params.username } : {}),
+                ...(params.password ? { password: params.password } : {}),
+                udp: false,
+                tls: {
+                    enabled: tlsEnabled,
+                    ...(tlsEnabled ? { server_name: params.sni || params['server-name'] || server } : {}),
+                    ...(tlsEnabled ? { insecure: parseBool(params['skip-cert-verify']) } : {})
+                }
+            };
+        }
 
         case 'direct':
         case 'reject':

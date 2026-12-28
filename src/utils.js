@@ -129,6 +129,8 @@ export function base64ToBinary(base64String) {
 // is preceded by a separator, so `?url=https://...` and an SNI annotation like
 // `tls.example.com (http://...)` stay inside the link they belong to.
 const LINK_SCHEMES_BY_LENGTH = [
+	'https-proxy',
+	'http-proxy',
 	'socks5+tls',
 	'hysteria2',
 	'hysteria',

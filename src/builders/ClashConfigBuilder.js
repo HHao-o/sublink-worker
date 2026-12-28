@@ -411,6 +411,22 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
                         ...(proxy.tls.insecure !== undefined ? { 'skip-cert-verify': proxy.tls.insecure } : {})
                     } : {})
                 };
+            case 'http':
+                return {
+                    name: proxy.tag,
+                    type: 'http',
+                    server: proxy.server,
+                    port: proxy.server_port,
+                    ...(proxy.username ? { username: proxy.username } : {}),
+                    ...(proxy.password ? { password: proxy.password } : {}),
+                    tls: !!proxy.tls?.enabled,
+                    ...(proxy.tls?.enabled && proxy.tls.server_name ? { sni: proxy.tls.server_name } : {}),
+                    ...(proxy.tls?.enabled && proxy.tls.insecure !== undefined
+                        ? { 'skip-cert-verify': !!proxy.tls.insecure }
+                        : {}),
+                    udp: false,
+                    ...(proxy.headers ? { headers: proxy.headers } : {})
+                };
             default:
                 return proxy; // Return as-is if no specific conversion is defined
         }
